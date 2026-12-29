@@ -1,0 +1,562 @@
+[
+  {
+    "id": "era-01",
+    "name": "Permien",
+    "anchor": "-280 Ma",
+    "region": "Marais et plaines saisonnières",
+    "fauna": "Dimetrodon selon région/date, amphibiens, arthropodes",
+    "gameplay": "Survie, feu, caisse, balise",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-02",
+    "name": "Trias",
+    "anchor": "-230 Ma",
+    "region": "Plaines arides",
+    "fauna": "Archosaures, premiers dinosaures",
+    "gameplay": "Exploration optionnelle",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-03",
+    "name": "Jurassique",
+    "anchor": "-165 Ma",
+    "region": "Forêts et plaines alluviales",
+    "fauna": "Sauropodes, théropodes, ptérosaures",
+    "gameplay": "Pierre, os, camp, module de grotte",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-04",
+    "name": "Crétacé",
+    "anchor": "-68 Ma",
+    "region": "Plaines côtières",
+    "fauna": "Tyrannosaurus et Triceratops en Amérique du Nord",
+    "gameplay": "Élevage et exploration optionnelle",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-05",
+    "name": "Ère glaciaire",
+    "anchor": "-40000 ans",
+    "region": "Steppe froide",
+    "fauna": "Mammouths, humains, félins selon région",
+    "gameplay": "Fourrure, feu, recrutement",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-06",
+    "name": "Néolithique",
+    "anchor": "-7000",
+    "region": "Croissant fertile",
+    "fauna": "Chèvres, moutons",
+    "gameplay": "Agriculture, poterie",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-07",
+    "name": "Mésopotamie",
+    "anchor": "-2500",
+    "region": "Vallées fluviales",
+    "fauna": "Bétail",
+    "gameplay": "Irrigation, écriture",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-08",
+    "name": "Égypte",
+    "anchor": "-2500",
+    "region": "Nil",
+    "fauna": "Faune fluviale",
+    "gameplay": "Pierre, navigation",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-09",
+    "name": "Bronze",
+    "anchor": "-1300",
+    "region": "Égée",
+    "fauna": "Chevaux",
+    "gameplay": "Alliages, commerce",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-10",
+    "name": "Fer",
+    "anchor": "-500",
+    "region": "Europe centrale",
+    "fauna": "Bétail",
+    "gameplay": "Forge, oppida",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-11",
+    "name": "Grèce",
+    "anchor": "-430",
+    "region": "Attique",
+    "fauna": "Faune méditerranéenne",
+    "gameplay": "Cités, navigation",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-12",
+    "name": "Perse",
+    "anchor": "-450",
+    "region": "Plateau iranien",
+    "fauna": "Chevaux",
+    "gameplay": "Caravanes",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-13",
+    "name": "Rome",
+    "anchor": "150",
+    "region": "Italie",
+    "fauna": "Faune méditerranéenne",
+    "gameplay": "Routes, aqueducs",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-14",
+    "name": "Chine impériale",
+    "anchor": "750",
+    "region": "Chine Tang",
+    "fauna": "Faune régionale",
+    "gameplay": "Administration, artisanat",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-15",
+    "name": "Byzance",
+    "anchor": "1000",
+    "region": "Constantinople",
+    "fauna": "Faune régionale",
+    "gameplay": "Commerce, fortifications",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-16",
+    "name": "Maya",
+    "anchor": "750",
+    "region": "Péninsule du Yucatán",
+    "fauna": "Faune tropicale",
+    "gameplay": "Astronomie, agriculture",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-17",
+    "name": "Vikings",
+    "anchor": "900",
+    "region": "Scandinavie",
+    "fauna": "Faune nordique",
+    "gameplay": "Navigation",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-18",
+    "name": "Haut Moyen Âge",
+    "anchor": "1050",
+    "region": "Europe occidentale",
+    "fauna": "Bétail",
+    "gameplay": "Villages, féodalité",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-19",
+    "name": "Croisades",
+    "anchor": "1190",
+    "region": "Levant",
+    "fauna": "Faune locale",
+    "gameplay": "Diplomatie, sièges",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-20",
+    "name": "Guerre de Cent Ans",
+    "anchor": "1415",
+    "region": "France",
+    "fauna": "Chevaux",
+    "gameplay": "Logistique",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-21",
+    "name": "Peste noire",
+    "anchor": "1348",
+    "region": "Europe",
+    "fauna": "Faune urbaine",
+    "gameplay": "Médecine, quarantaine",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-22",
+    "name": "Japon féodal",
+    "anchor": "1570",
+    "region": "Japon",
+    "fauna": "Faune locale",
+    "gameplay": "Clans, artisanat",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-23",
+    "name": "Aztèques",
+    "anchor": "1510",
+    "region": "Vallée de Mexico",
+    "fauna": "Faune lacustre",
+    "gameplay": "Cités, chinampas",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-24",
+    "name": "Renaissance",
+    "anchor": "1500",
+    "region": "Italie",
+    "fauna": "Faune urbaine",
+    "gameplay": "Ingénierie",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-25",
+    "name": "Réforme",
+    "anchor": "1550",
+    "region": "Europe centrale",
+    "fauna": "Faune locale",
+    "gameplay": "Imprimerie, diplomatie",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-26",
+    "name": "Piraterie",
+    "anchor": "1715",
+    "region": "Caraïbes",
+    "fauna": "Faune marine",
+    "gameplay": "Navigation",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-27",
+    "name": "Industrie",
+    "anchor": "1820",
+    "region": "Grande-Bretagne",
+    "fauna": "Faune locale",
+    "gameplay": "Vapeur",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-28",
+    "name": "Révolution américaine",
+    "anchor": "1776",
+    "region": "Amérique du Nord",
+    "fauna": "Faune locale",
+    "gameplay": "Colonies",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-29",
+    "name": "Révolution française",
+    "anchor": "1789",
+    "region": "Paris",
+    "fauna": "Faune urbaine",
+    "gameplay": "Factions",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-30",
+    "name": "Napoléon",
+    "anchor": "1810",
+    "region": "Europe",
+    "fauna": "Chevaux",
+    "gameplay": "Logistique",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-31",
+    "name": "Far West",
+    "anchor": "1880",
+    "region": "Amérique du Nord",
+    "fauna": "Bisons selon région",
+    "gameplay": "Rail, élevage",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-32",
+    "name": "Sécession",
+    "anchor": "1863",
+    "region": "États-Unis",
+    "fauna": "Faune locale",
+    "gameplay": "Transport, médecine",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-33",
+    "name": "Victorien",
+    "anchor": "1890",
+    "region": "Londres",
+    "fauna": "Faune urbaine",
+    "gameplay": "Industrie, enquêtes",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-34",
+    "name": "Seconde industrie",
+    "anchor": "1905",
+    "region": "Europe",
+    "fauna": "Faune urbaine",
+    "gameplay": "Électricité",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-35",
+    "name": "Première Guerre mondiale",
+    "anchor": "1916",
+    "region": "Europe",
+    "fauna": "Faune locale",
+    "gameplay": "Médecine, logistique",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-36",
+    "name": "Mafia",
+    "anchor": "1930",
+    "region": "Chicago",
+    "fauna": "Faune urbaine",
+    "gameplay": "Économie, enquêtes",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-37",
+    "name": "Seconde Guerre mondiale",
+    "anchor": "1944",
+    "region": "Europe",
+    "fauna": "Faune locale",
+    "gameplay": "Résistance, véhicules",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-38",
+    "name": "Guerre froide",
+    "anchor": "1980",
+    "region": "Europe",
+    "fauna": "Faune locale",
+    "gameplay": "Espionnage",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-39",
+    "name": "Contemporain",
+    "anchor": "2025",
+    "region": "Terre",
+    "fauna": "Faune régionale",
+    "gameplay": "Informatique, énergie",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  },
+  {
+    "id": "era-40",
+    "name": "Futur",
+    "anchor": "2784",
+    "region": "Terre et orbite",
+    "fauna": "Faune et organismes fictifs",
+    "gameplay": "Fusion, Time Warp",
+    "status": "design-unverified",
+    "branches": [
+      "origin",
+      "altered",
+      "transcended"
+    ]
+  }
+]
