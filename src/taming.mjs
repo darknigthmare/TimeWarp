@@ -1,0 +1,6 @@
+const clamp=v=>Math.max(0,Math.min(100,v));
+export function companion(id,species,mass){if(typeof id!=="string"||!id||!Number.isFinite(mass)||mass<=0)throw Error("Invalid animal");return {id,species,mass,trust:0,loyalty:0,hunger:50,tamed:false,equipment:[],mounted:false}}
+export function feed(a,food,quantity){if(!["herbivore","carnivore"].includes(a.species.diet)||food!==a.species.diet||!Number.isSafeInteger(quantity)||quantity<1||quantity>5)throw Error("Incompatible food");const n={...a,hunger:clamp(a.hunger-quantity*10),trust:clamp(a.trust+quantity*5)};return {...n,tamed:n.trust>=80,loyalty:n.trust>=80?Math.max(n.loyalty,50):n.loyalty}}
+export function equip(a,item,tier){if(!a.tamed||!Number.isInteger(tier)||tier<item.tier||!item.gaits.includes(a.species.gait)||a.mass<item.minMass||a.equipment.some(e=>e.slot===item.slot))throw Error("Incompatible equipment");return {...a,equipment:[...a.equipment,structuredClone(item)]}}
+export function mount(a,riderMass){if(!a.tamed||!Number.isFinite(riderMass)||riderMass<=0||riderMass>a.mass*.2||!a.equipment.some(e=>e.slot==="saddle"))throw Error("Cannot mount");return {...a,mounted:true}}
+export function dismount(a){return {...a,mounted:false}}
