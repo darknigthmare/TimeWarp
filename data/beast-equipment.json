@@ -1,0 +1,57 @@
+[
+  {
+    "id": "primitive-saddle",
+    "slot": "saddle",
+    "tier": 1,
+    "gaits": [
+      "quadruped"
+    ],
+    "minMass": 200
+  },
+  {
+    "id": "bronze-barding",
+    "slot": "armor",
+    "tier": 2,
+    "gaits": [
+      "quadruped"
+    ],
+    "minMass": 400
+  },
+  {
+    "id": "steel-barding",
+    "slot": "armor",
+    "tier": 3,
+    "gaits": [
+      "quadruped"
+    ],
+    "minMass": 400
+  },
+  {
+    "id": "industrial-cargo",
+    "slot": "cargo",
+    "tier": 4,
+    "gaits": [
+      "quadruped"
+    ],
+    "minMass": 800
+  },
+  {
+    "id": "modern-support-platform",
+    "slot": "utility",
+    "tier": 6,
+    "gaits": [
+      "quadruped"
+    ],
+    "minMass": 1500
+  },
+  {
+    "id": "future-exoskeleton",
+    "slot": "augmentation",
+    "tier": 8,
+    "gaits": [
+      "quadruped",
+      "biped"
+    ],
+    "minMass": 500
+  }
+]
