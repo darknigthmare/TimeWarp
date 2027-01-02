@@ -86,9 +86,9 @@ export const LAYOUTS=Object.freeze({
       {type:"hill",x:-110,z:-122,r:40,a:24},{type:"hill",x:-60,z:96,r:42,a:10},{type:"hill",x:90,z:-60,r:46,a:12},
       {type:"river",points:[[-150,20],[-80,34],[-30,10],[30,-30],[60,-110],[80,-150]],r:14,y:-2.2},
       {type:"path",points:[[114,112],[70,92],[22,72]],r:10,y:1},
-      {type:"path",points:[[22,72],[0,40],[-12,4],[-34,-32],[-66,-66],[-92,-94]],r:10,y:.1},
+      {type:"path",points:[[22,72],[0,40],[-12,4],[-34,-32],[-62,-62]],r:10,y:.1},
       {type:"path",points:[[22,72],[-36,58]],r:8,y:1.2},
-      {type:"flat",x:108,z:108,r:25,y:1},{type:"flat",x:20,z:72,r:14,y:1},{type:"flat",x:-94,z:-97,r:13,y:3}
+      {type:"flat",x:108,z:108,r:25,y:1},{type:"flat",x:20,z:72,r:14,y:1},{type:"flat",x:-94,z:-97,r:14,y:13}
     ],
     sites:[
       {id:"hearth",label:"Foyer du clan",verb:"Partager le feu",x:20,z:72,
@@ -120,7 +120,6 @@ export const LAYOUTS=Object.freeze({
       {type:"path",points:[[0,-124],[-20,-80],[-56,-46],[-82,-30]],r:10,y:1},
       {type:"path",points:[[-20,-80],[6,-40],[10,2],[24,44],[50,68]],r:9,y:-.1},
       {type:"path",points:[[-82,-30],[-96,10],[-60,50],[0,70],[50,68]],r:8,y:1.6},
-      {type:"path",points:[[50,68],[64,80]],r:10,y:6},
       {type:"flat",x:5,z:-116,r:28,y:1.1},{type:"flat",x:-84,z:-27,r:11,y:.5},{type:"flat",x:78,z:92,r:16,y:13}
     ],
     sites:[

@@ -4,26 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Time Warp — Echoes of Evolution</title>
-<style>
-:root{color-scheme:dark;font:15px system-ui,sans-serif;color:#e5efeb;background:#111b19}
-*{box-sizing:border-box}body{margin:0;overflow:hidden}canvas{display:block}
-#hud{position:fixed;top:20px;left:20px;max-width:min(660px,calc(100vw - 40px));background:#0d1919dd;padding:16px 20px;border:1px solid #547174;border-radius:4px;line-height:1.55;white-space:pre-line;pointer-events:none;box-shadow:0 12px 30px #0005}
-#aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;pointer-events:none;font-size:22px;text-shadow:0 1px 5px #000}
-#controls{position:fixed;bottom:18px;left:18px;right:18px;max-width:680px;background:#0d1919c9;padding:12px 16px;border:1px solid #547174;border-radius:4px;font-size:12px;line-height:1.6;pointer-events:none}
-#launch{position:fixed;right:22px;bottom:22px;display:grid;gap:8px;z-index:2}
-button{color:#eaf7ed;background:#203a37;border:1px solid #628780;border-radius:4px;padding:10px 14px;cursor:pointer;font:inherit;text-align:left}button:hover:not(:disabled){background:#355852}button:disabled{opacity:.42;cursor:not-allowed}button:focus-visible{outline:2px solid #b5d8ca;outline-offset:3px}
-#start{font-weight:bold;background:#285b4c}
-dialog{width:min(720px,94vw);max-height:86vh;overflow:auto;background:#111f20;color:#e5efeb;border:1px solid #7b9b9b;border-radius:6px;padding:22px}
-dialog::backdrop{background:#071010bd}header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#111f20;padding-bottom:10px;z-index:2}h2,h3{margin:0}section{border-top:1px solid #455b5c;margin-top:12px;padding-top:12px}section button{margin:3px}p{margin:9px 0;color:#c2d3ce}h3{color:#a7d7c1}
-@media(max-width:850px){#controls{bottom:100px}#launch{left:18px;right:auto}}
-</style>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-<div id="hud" aria-live="off">Chargement du monde…</div>
-<div id="aim" aria-hidden="true">+</div>
-<div id="controls">ZQSD / WASD : déplacement · Maj : course · Espace : saut · Ctrl : accroupi<br>E : récolter · B : abri · 1/2/3 : outils · G/H : manger/boire<br>F : apprivoiser · M : monter · C : suivre/attendre · V : camp · T/R : époque suivante/précédente · Échap : pause</div>
-<div id="launch"><button id="start">Reprendre / entrer dans le monde</button><button id="reset">Nouvelle partie</button></div>
-<dialog id="colony" aria-labelledby="colony-title"><header><h2 id="colony-title">EVA / Gestion du camp</h2><button id="close-colony" type="button">Fermer</button></header><div id="colony-content"></div></dialog>
+<div id="world"></div>
+<div id="hurt" aria-hidden="true"></div>
+<div id="cold" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"><p></p></div>
+
+<div id="hud" hidden>
+  <div id="goal"><svg id="needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 19 21 12 17 5 21Z"/></svg><div><p id="goal-text"></p><p id="goal-distance"></p></div></div>
+  <div id="aim" aria-hidden="true"></div>
+  <p id="threat" hidden></p>
+  <p id="prompt"></p>
+  <p id="eva" role="status"></p>
+  <p id="toast" role="status"></p>
+  <dl id="vitals"></dl>
+  <div id="bag"></div>
+  <div id="core" class="core" aria-hidden="true"></div>
+</div>
+
+<main id="menu">
+  <div id="core-menu" class="core" role="img" aria-label="Carotte temporelle : une strate par époque"></div>
+  <div class="intro">
+    <h1>Time Warp</h1>
+    <p id="lede">Ton vaisseau s'est écrasé il y a 280 millions d'années. Remonte vers 2784, une époque après l'autre. Chacune garde la trace de tes actes.</p>
+    <div class="actions"><button id="start" type="button">Entrer dans le marais</button><button id="reset" type="button">Nouvelle partie</button></div>
+    <p id="status" role="status"></p>
+    <section aria-labelledby="t-traces"><h2 id="t-traces">Tes traces</h2><ul id="traces"></ul><p id="divergence"></p></section>
+  </div>
+  <div class="side">
+    <section aria-labelledby="t-keys"><h2 id="t-keys">Commandes</h2><dl id="keys"></dl></section>
+    <section aria-labelledby="t-set"><h2 id="t-set">Réglages</h2>
+      <label>Sensibilité de la souris <input id="set-sensitivity" type="range" min="0.3" max="2.5" step="0.1"></label>
+      <label>Volume <input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
+      <label>Détails <select id="set-quality"><option value="high">Élevés</option><option value="low">Allégés</option></select></label>
+      <label class="check"><input id="set-motion" type="checkbox"> Réduire les mouvements de caméra</label>
+    </section>
+  </div>
+</main>
+
+<dialog id="colony" aria-labelledby="colony-title"><header><h2 id="colony-title">Le camp</h2><button id="close-colony" type="button">Fermer</button></header><div id="colony-content"></div></dialog>
+<dialog id="finale" aria-labelledby="finale-title"><h2 id="finale-title"></h2><p id="finale-text"></p><ul id="finale-traces"></ul><p id="finale-stats"></p><button id="finale-close" type="button">Continuer à explorer</button></dialog>
 <script type="module" src="./src/browser.mjs"></script>
 </body>
 </html>

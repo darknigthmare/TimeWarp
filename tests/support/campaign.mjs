@@ -4,8 +4,8 @@ import {enterEra,spawnBody,eraOf,bag} from "../../src/simulation.mjs";
 import {foundColony,recruitResident,recruitCost,nextSite} from "../../src/progression.mjs";
 import {Bot} from "./bot.mjs";
 // Plays the intended route. Returns per-era seconds and metres so pacing is measured rather than guessed.
-export function playCampaign({traces=false,sprint=true}={}){
-  const s=enterEra(newSession()),bot=new Bot(s,spawnBody(s),{sprint}),report=[];
+export function playCampaign({traces=false,sprint=true,torch=true}={}){
+  const s=enterEra(newSession()),bot=new Bot(s,spawnBody(s),{sprint,torch}),report=[];
   const camp=()=>layoutOf(eraOf(bot.state)).camp,site=()=>bot.go(nextSite(bot.state),4.2).do("use");
   const deed=id=>{const d=layoutOf(eraOf(bot.state)).deeds.find(d=>d.id===id);for(const [k,n] of Object.entries(d.cost))bot.gather(k,(k==="food"?2:0)+n);bot.go(d,4.2).do("use")};
   const settle=()=>{bot.gather("wood",5).gather("fiber",2);if(!bag(bot.state).tools.some(t=>t.kind==="torch"))bot.do("make-torch");bot.go(camp(),5).do("build")};

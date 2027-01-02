@@ -37,7 +37,7 @@ export function route(era,from,to,reach=3){
   return null;
 }
 export class Bot{
-  constructor(state,body,{dt=1/20,sprint=true}={}){Object.assign(this,{state,body,dt,sprint,log:[],bites:0,deaths:0,walked:0})}
+  constructor(state,body,{dt=1/20,sprint=true,torch=true}={}){Object.assign(this,{state,body,dt,sprint,torch,log:[],bites:0,deaths:0,walked:0})}
   do(action){const r=act(this.state,this.body,action);this.state=r.state;this.body=r.body;this.log.push(...r.events);return r.events}
   tick(input={x:0,z:0}){
     const p=this.body,r=advance(this.state,this.body,input,this.dt);this.state=r.state;this.body=r.body;
@@ -51,7 +51,7 @@ export class Bot{
     const v=this.state.survivor,c=bag(this.state).counts;
     if(v.thirst<45&&c.water)this.do("drink");if(v.hunger<45&&c.food)this.do("eat");
     const threat=this.state.ecosystems[eraOf(this.state)].predators.some(p=>["stalk","charge"].includes(p.mode)&&Math.hypot(p.x-this.body.x,p.z-this.body.z)<22);
-    if(threat&&!this.state.torch&&toolOf(bag(this.state),"torch")&&!this.body.swimming)this.do("torch");
+    if(this.torch&&threat&&!this.state.torch&&toolOf(bag(this.state),"torch")&&!this.body.swimming)this.do("torch");
   }
   go(to,reach=3){
     for(let attempt=0;attempt<4;attempt++){

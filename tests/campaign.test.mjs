@@ -16,3 +16,7 @@ test("a curious player leaves every peaceful trace, and is changed by it",t=>{
   assert.equal(r.bot.state.colonies.neolithic.plots,1);
   assert.ok(campaignComplete(r.bot.state));
 });
+test("ignoring the torch hurts, using it well does not",t=>{
+  const careless=playCampaign({torch:false}),careful=playCampaign();show(t,careless);
+  assert.ok(careless.bot.bites>=4);assert.ok(careful.bot.bites<careless.bot.bites);
+});

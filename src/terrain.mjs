@@ -11,7 +11,7 @@ export function heightAt(x,z,era="permian"){
     h=f.type==="river"?Math.min(h,mixed):mixed;
   }
   const edge=Math.max(Math.abs(x),Math.abs(z))-(HALF-14);
-  return edge>0?h+(edge/8)**2*4:h;
+  return edge>0?h+(Math.min(edge,18)/8)**2*3:h; // rim hills hide the map edge without walling off the sky
 }
 export function terrainGrid(size=HALF*2+60,segments=180,era="permian"){
   if(!Number.isInteger(segments)||segments<1||segments>512||!Number.isFinite(size)||size<=0)throw Error("Invalid terrain");
