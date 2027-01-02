@@ -1,13 +1,31 @@
-# Architecture et feuille de route
-## Architecture
-Séparer simulation, rendu, entrées FPS, contenu, persistance, IA, audio, interface, streaming. Moteur définitif à choisir après benchmark; prototype web éventuel distinct de la cible AAA.
-## Données temporelles
-Identifiants stables eraId, branchId, regionId, entityId, techId. Snapshot versionné par branche/époque, journal de mutations, inventaire local, connaissances globales. Transition atomique: vérifier destination, capacité, liste autorisée, enregistrer source, charger destination, appliquer transfert, valider; rollback si échec. Pas de duplication d'objets. Les branches Origin sont immuables par rapport aux autres branches; mutations locales de survie permises sans injection anachronique. Temporal Legacy: événements causaux explicites et prévisualisation avant création de branche future.
-## Earth Centralisation
-https://github.com/darknigthmare/earth-centralisations : intégration à auditer. Couches Modern Earth, Historical Earth, Paleogeography, Paleo Climate, Historical Architecture, Temporal Ecosystem, Alternate Earth, Temporal Persistence. Ne pas utiliser OSM moderne comme preuve historique; sources datées, licences et provenance par couche; incertitude paléogéographique explicite. Remonter les composants génériques au socle commun.
-## Rendu et simulation
-Streaming par cellules, frustum/occlusion culling, LOD/HLOD, impostors, instancing GPU, PBR/HDR, éclairage global, eau et météo volumétrique, végétation interactive, IK, animation procédurale, dégâts structurels, audio spatial. Simulation distante agrégée, budgets par frame, déterminisme des événements critiques. Profilage CPU/GPU/mémoire avant promesses de performance.
-## Roadmap
-P0 documentation et catalogue; P1 prototype FPS crash + Permien; P2 survie/crafting/abri; P3 Jurassique et écosystème; P4 snapshots et retour modifié; P5 recrutement/colonies; P6 pipeline historique; P7 industrialisation et véhicules; P8 futur et fins; P9 optimisation et QA; P10 coopération si architecture validée.
-## Critères vertical slice
-Déplacement FPS, nage et sortie de l'eau; caisse et hache cassable; collecte, faim/soif, fabrication et abri; signal EVA; saut; camp jurassique; retour au Permien sans perte de base; impossibilité de dupliquer les ressources; sauvegarde/rechargement; test de branche alternative. Aucun de ces critères n'est déclaré implémenté.
+# Architecture
+
+## Aujourd'hui
+```
+layouts.mjs            données des cartes (source de vérité)
+  terrain, scenery, world-resources    sol, obstacles, ressources
+  climate, survival, threats, taming, civilization, crafting    règles isolées
+  legacy, progression, save    traces, campagne, sauvegarde
+simulation.mjs         advance(état, corps, entrées, dt) et act(état, corps, action)
+  ├─ tests/support/bot.mjs    joue sans écran
+  └─ browser.mjs + render/ + audio + hud    dessine et écoute
+```
+Tout ce qui est sous `simulation.mjs` ignore le navigateur. Une règle ne s'écrit jamais dans `browser.mjs`.
+
+**Rendu.** Three.js 0.170.0 embarqué dans `vendor/` (licence MIT jointe). Géométries fusionnées à couleurs par sommet, végétation instanciée par cellules, une lumière d'ombre de 2048 px qui suit le joueur, nombre de lumières fixe pour éviter les recompilations. Relevés dans le navigateur de test : 15 à 150 appels de dessin et 325 000 triangles au plus sur dix vues. **Aucune mesure sur une vraie carte graphique.**
+
+**Sauvegarde.** Version 2, clé `timewarp-save-v2`. La v1 (`timewarp-v1`) est convertie à la première ouverture et jamais réécrite. Une sauvegarde illisible est copiée sous un nom `-illisible` avant toute nouvelle partie.
+
+**Tests.** `npm test` : règles et campagne complète, environ une seconde. `npm run test:browser` : trois scénarios au clavier dans Chromium.
+
+## Choix du moteur
+Le web reste le banc d'essai du concept. Unreal ou Unity se décident quand deux conditions sont réunies : des joueurs finissent le prologue et veulent la suite ; une contrainte mesurée bloque le web. Les données de `layouts.mjs` et les règles pures sont transposables.
+
+## Ensuite
+1. Parties à l'aveugle, puis réglage des durées et du combat.
+2. Mesure sur machines réelles, puis niveaux de détail si nécessaire.
+3. Manette et remappage des touches.
+4. Cinquième époque, selon la règle d'entrée de la bible.
+5. Audit d'[Earth Centralisation](https://github.com/darknigthmare/earth-centralisations) : couches datées, sources, licences. Une carte moderne ne prouve rien sur le passé.
+
+Horizon : branches multiples explorables, streaming de grandes régions, coopération.

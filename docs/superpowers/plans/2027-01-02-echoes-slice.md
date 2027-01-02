@@ -20,10 +20,10 @@
 - Stockage du navigateur indisponible : le jeu reste jouable et le dit.
 
 ## Tasks
-- [ ] 1. `layouts.mjs`, `terrain.mjs`, `scenery.mjs`, `world-resources.mjs` — cartes distinctes ; chaque site joignable à pied sec ; rien de terminable depuis l'arrivée.
-- [ ] 2. `climate.mjs`, `survival.mjs`, `threats.mjs` — froid, prédateurs avec signal avant charge, torche et feu dissuasifs.
-- [ ] 3. `legacy.mjs`, `progression.mjs`, `save.mjs` — sites, traces, divergence, migration v1 → v2.
-- [ ] 4. `simulation.mjs` — `advance(state, body, input, dt)`, `act(state, body, action)` ; robot qui termine la campagne et mesure les durées.
-- [ ] 5. Rendu, audio, interface, Three.js embarqué, serveur local.
-- [ ] 6. Test navigateur et CI.
-- [ ] 7. Bible, documentation, revue finale.
+- [x] 1. `layouts.mjs`, `terrain.mjs`, `scenery.mjs`, `world-resources.mjs` — cartes distinctes ; chaque site joignable à pied sec ; rien de terminable depuis l'arrivée.
+- [x] 2. `climate.mjs`, `survival.mjs`, `threats.mjs` — froid, prédateurs avec signal avant charge, torche et feu dissuasifs.
+- [x] 3. `legacy.mjs`, `progression.mjs`, `save.mjs` — sites, traces, divergence, migration v1 → v2.
+- [x] 4. `simulation.mjs` — `advance(state, body, input, dt)`, `act(state, body, action)` ; robot qui termine la campagne et mesure les durées.
+- [x] 5. Rendu, audio, interface, Three.js embarqué, serveur local.
+- [x] 6. Test navigateur et CI.
+- [x] 7. Bible, documentation, revue finale.

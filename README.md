@@ -1,13 +1,17 @@
 # TIME WARP — Echoes of Evolution
 
-FPS survival RPG AAA, open world par époque. Survivre au crash de l'AION en 2784, reconstruire le Time Warp, progresser du Permien au futur et revisiter les mondes avec des technologies nouvelles. La fidélité historique est le mode de référence; les uchronies sont des branches distinctes.
+Naufragé 280 millions d'années avant ta naissance, tu remontes le temps époque par époque. **Chacune garde la trace de tes actes.**
 
-- [Bible du jeu](docs/GAME_DESIGN.md)
-- [Architecture et roadmap](docs/TECHNICAL_DESIGN.md)
+Jeu de survie à la première personne, dans le navigateur. Le prologue (Permien, Jurassique, âge glaciaire, Néolithique) se joue de bout en bout.
 
-Socle géographique envisagé : https://github.com/darknigthmare/earth-centralisations (intégration à vérifier). Aucun build AAA n'est encore disponible.
+```sh
+npm start              # http://localhost:8000, sans connexion
+npm test               # règles et campagne complète
+npm run test:browser   # Chromium via Playwright
+```
 
-## Prototype v0.14
-- [Lancement, commandes et limites](docs/BROWSER_PROTOTYPE.md)
-- [État des systèmes](docs/INTEGRATION_STATUS.md)
-- Tests : `npm test` (Node.js 20+).
+- [Bible du jeu](docs/GAME_DESIGN.md) · [Level design](docs/LEVEL_DESIGN.md) · [Systèmes](docs/SYSTEMS_DESIGN.md)
+- [Commandes et limites](docs/BROWSER_PROTOTYPE.md) · [Architecture](docs/TECHNICAL_DESIGN.md) · [État vérifié](docs/INTEGRATION_STATUS.md)
+- [Atlas des 40 destinations](docs/WORLD_DESIGN.md) (horizon)
+
+Prototype stylisé : aucune donnée scientifique n'est encore validée. Three.js est distribué sous licence MIT (`vendor/three/LICENSE`).

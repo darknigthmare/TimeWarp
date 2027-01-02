@@ -18,10 +18,11 @@ export function scenery(era){
   };
   // Groves rather than an even sprinkle: noise opens clearings and sightlines.
   const grove=(x,z)=>Math.sin(x*.05+l.phase)*Math.cos(z*.045)+Math.sin((x-z)*.03)>-.35;
+  for(const [x,z,radius] of l.solids)items.push({kind:"prop",x,z,s:1,rot:0,radius});
   scatter(l.trees.count,(x,z)=>({kind:"tree",x,z,s:.75+r()*.7,rot:r()*6.28,radius:.35}),
-    (x,z,h)=>h>WATER+.25&&grove(x,z)&&clear(x,z,5)&&!near(items,x,z,3));
+    (x,z,h)=>h>WATER+.25&&grove(x,z)&&clear(x,z,5)&&!near(items,x,z,3)&&!l.solids.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+2));
   scatter(46,(x,z)=>{const s=.6+r()*1.5;return {kind:"rock",x,z,s,rot:r()*6.28,radius:s*.75}},
-    (x,z,h)=>h>WATER-.4&&clear(x,z,6)&&!near(items,x,z,3.5));
+    (x,z,h)=>h>WATER-.4&&clear(x,z,6)&&!near(items,x,z,3.5)&&!l.solids.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+2.5));
   if(l.cave){
     const {x:cx,z:cz,r:cr,open}=l.cave;
     for(let i=0;i<16;i++){

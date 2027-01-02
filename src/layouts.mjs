@@ -42,6 +42,8 @@ export const LAYOUTS=Object.freeze({
     ],
     prey:{species:"diadecte",name:"Diadecte",spots:[[40,112],[-30,100],[-90,0],[-20,-10],[90,-100]]},
     predators:[["dimetrodon",-22,-6],["dimetrodon",20,-66],["dimetrodon",-96,-22]],
+    // Solid footprints of landmark art: [x, z, radius].
+    solids:[[46,-104,3.6],[51,-104,3.6],[56,-104,3.6],[61,-104,3.6],[66,-104,3.6],[71,-104,3.6]],
     trees:{kind:"lycopod",count:150},ground:"reed"
   },
   jurassic:{
@@ -75,6 +77,7 @@ export const LAYOUTS=Object.freeze({
     ],
     prey:{species:"stegosaur",name:"Stégosaure",spots:[[-70,104],[-40,56],[0,84],[80,70],[60,-20]]},
     predators:[["theropod",36,-24],["theropod",96,48],["apex",64,-58]],
+    solids:[[10,52,3.4],[15,52,3.8],[20,52,3.8],[25,52,3.4]],
     trees:{kind:"conifer",count:260},ground:"fern"
   },
   "ice-age":{
@@ -107,6 +110,7 @@ export const LAYOUTS=Object.freeze({
     ],
     prey:{species:"mammoth",name:"Mammouth",spots:[[66,70],[40,40],[-60,-20],[-100,60],[10,104]]},
     predators:[["wolf",-16,-14],["wolf",-24,-22],["wolf",-70,-58]],
+    solids:[[14,67,1.9],[23,64,2.3],[27,70,1.8]],
     trees:{kind:"bare",count:80},ground:"tuft"
   },
   neolithic:{
@@ -118,8 +122,8 @@ export const LAYOUTS=Object.freeze({
       {type:"hill",x:78,z:92,r:42,a:15},{type:"hill",x:-120,z:-30,r:36,a:12},{type:"hill",x:110,z:-70,r:40,a:9},
       {type:"river",points:[[-84,-18],[-50,6],[0,0],[50,22],[100,14],[150,30]],r:12,y:-2.3},
       {type:"path",points:[[0,-124],[-20,-80],[-56,-46],[-82,-30]],r:10,y:1},
-      {type:"path",points:[[-20,-80],[6,-40],[10,2],[24,44],[50,68]],r:9,y:-.1},
-      {type:"path",points:[[-82,-30],[-96,10],[-60,50],[0,70],[50,68]],r:8,y:1.6},
+      {type:"path",points:[[-20,-80],[6,-40],[10,2],[20,34],[32,50]],r:9,y:-.1},
+      {type:"path",points:[[-82,-30],[-96,10],[-60,50],[0,62],[32,50]],r:8,y:1.6},
       {type:"flat",x:5,z:-116,r:28,y:1.1},{type:"flat",x:-84,z:-27,r:11,y:.5},{type:"flat",x:78,z:92,r:16,y:13}
     ],
     sites:[
@@ -137,6 +141,7 @@ export const LAYOUTS=Object.freeze({
     ],
     prey:{species:"goat",name:"Chèvre",spots:[[30,-118],[-30,-100],[-50,-70],[20,-60],[-20,56]]},
     predators:[["wolf",8,30],["wolf",-62,44],["boar",34,52]],
+    solids:[[26,-116,1.8],[32,-107,1.8],[27,-100,1.8],...Array.from({length:10},(_,i)=>[78+Math.cos(i/11*Math.PI*2+.3)*8,92+Math.sin(i/11*Math.PI*2+.3)*8,.8])],
     trees:{kind:"oak",count:170},ground:"grass"
   }
 });
