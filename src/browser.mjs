@@ -1,278 +1,206 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-import {companion,feed,equip,mount,dismount} from "./taming.mjs";
-import {advanceNodes,createAnimal,advanceAnimal} from "./ecosystem.mjs";
-import {heightAt,terrainGrid,moveBody} from "./terrain.mjs";
-import {newSession,step,shelter,travel,serialize,restore,fabricate} from "./session.mjs";
-import {initializeResources,harvestLocal,RESOURCE_LABELS} from "./world-resources.mjs";
-import {CAMPAIGN_ERAS,ERA_NAMES,repairNext,foundColony,recruitResident,setRole,deposit,withdraw,plant,trade,eatDrink} from "./progression.mjs";
-import {CANDIDATES,HUMAN_ERAS,ROLES} from "./civilization.mjs";
-import {mass} from "./crafting.mjs";
+// Browser adapter: input, camera, rendering and sound. All rules live in simulation.mjs.
+import {THREE,merge,solid,ball,cone,tube,box} from "./render/geometry.mjs";
+import {World} from "./render/world.mjs";
+import {makeCreature,poseCreature} from "./render/creatures.mjs";
+import {Sound} from "./audio.mjs";
+import {$,renderHud,renderMenu,flash,traceList} from "./hud.mjs";
+import {newSession,serialize,restore} from "./session.mjs";
+import {enterEra,spawnBody,advance,act,recover,focus,objective,nearbyAnimal,eraOf,bag,temperature,sheltered} from "./simulation.mjs";
+import {layoutOf,WATER} from "./layouts.mjs";
+import {heightAt} from "./terrain.mjs";
+import {toolOf} from "./crafting.mjs";
+import {PREDATORS} from "./threats.mjs";
+import {ECHOES,stance} from "./legacy.mjs";
+import {deedPromise,campaignComplete} from "./progression.mjs";
+import {RESOURCE_LABELS} from "./world-resources.mjs";
+import {isNight} from "./climate.mjs";
+import {renderColony} from "./colony-panel.mjs";
 
-const storageKey="timewarp-v1";
-let state=newSession(),notice="",resetting=false;
-try {
-  const raw=localStorage.getItem(storageKey);
-  if(raw)state=restore(raw);
-} catch {notice="Sauvegarde illisible : nouvelle partie";}
-state.ecosystems??={};
-state.colonies??={};
-for(const eco of Object.values(state.ecosystems)){
-  for(const a of eco.animals??[])if(a.pet)a.pet=dismount(a.pet);
+const KEY="timewarp-save-v2",LEGACY="timewarp-v1",SETTINGS="timewarp-settings";
+const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
+const settings={sensitivity:1,volume:.7,quality:"high",motion:matchMedia("(prefers-reduced-motion: reduce)").matches};
+try{const o=JSON.parse(storage.get(SETTINGS)??"{}");
+  if(o.sensitivity>=.3&&o.sensitivity<=2.5)settings.sensitivity=o.sensitivity;if(o.volume>=0&&o.volume<=1)settings.volume=o.volume;
+  if(["high","low"].includes(o.quality))settings.quality=o.quality;if(typeof o.motion==="boolean")settings.motion=o.motion}catch{/* defaults */}
+
+let state,started=false,status="";
+{ // The v1 key is never written again, so the original save stays available as a backup.
+  const key=storage.get(KEY)!==null?KEY:LEGACY,raw=storage.get(key);
+  if(raw!==null)try{state=restore(raw);started=true;if(key===LEGACY)status="Ta partie v0.14 a été convertie. Les cartes ont changé : tu reprends à l'arrivée."}
+    catch(e){storage.set(key+"-illisible",raw);status=e.message+". Une copie est conservée ; une nouvelle partie est prête."}
+  state=enterEra(state??newSession());
 }
-const hud=document.querySelector("#hud"),start=document.querySelector("#start"),
-  dialog=document.querySelector("#colony"),panel=document.querySelector("#colony-content");
-const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-document.body.append(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xcceeff,0x443322,2));
-const sun=new THREE.DirectionalLight(0xffe6bc,2);sun.position.set(20,30,10);scene.add(sun);
-const world=new THREE.Group();scene.add(world);
-let animalMeshes=[],resourceMeshes=new Map(),obstacles=[],body={x:0,y:1.7,z:5,vy:0},mountedId=null;
-const keys=new Set();let yaw=0,pitch=0;
-camera.rotation.order="YXZ";
-const era=()=>state.temporal.active,eco=()=>state.ecosystems[era()],inv=()=>state.inventories[era()];
-const col=()=>state.colonies[era()];
-const human=()=>HUMAN_ERAS.includes(era());
-const campDist=()=>Math.hypot(body.x-5,body.z);
+let body=spawnBody(state,started&&!!state.temporal.worlds[eraOf(state)].buildings.length),yaw=body.yaw,pitch=0,crouch=false,dying=0,saveFailed=false,finaleTimer=0;
+// The page was closed during the death fade: finish the rescue, penalty included.
+if(state.survivor.health<=0){const r=recover(state);state=r.state;body=r.body;yaw=body.yaw}
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,700);camera.rotation.order="YXZ";scene.add(camera);
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"})}
+catch{$("status").textContent="La 3D (WebGL) est indisponible dans ce navigateur. Active l'accélération matérielle puis recharge.";$("start").disabled=true;throw Error("WebGL indisponible")}
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$("world").append(renderer.domElement);
+const world=new World(scene),sound=new Sound(),creatures=new Map(),beasts=new THREE.Group();scene.add(beasts);sound.volume=settings.volume;
+const torchLight=new THREE.PointLight(0xffa04a,0,26,1.5);torchLight.position.set(.4,.1,-.6);camera.add(torchLight);
+const hand={};
+for(const [kind,parts] of Object.entries({
+  spear:[[tube(.018,.022,1.7,6),0x6d4f33,[0,0,-.3],[Math.PI/2,0,0]],[cone(.045,.24,4),0xb9bfc2,[0,0,-1.26],[-Math.PI/2,0,0]]],
+  torch:[[tube(.022,.03,.6,6),0x6d4f33,[0,0,0]],[ball(.055),0x3a2a1e,[0,.32,0]]],
+  axe:[[tube(.018,.024,.6,6),0x6d4f33,[0,0,0]],[box(.05,.13,.2),0xaab0b5,[0,.24,-.07]]]})){
+  const m=new THREE.Mesh(merge(parts),solid());m.visible=false;camera.add(m);hand[kind]=m;
+}
+const flame=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,7),new THREE.MeshBasicMaterial({color:0xffd98c,toneMapped:false}));flame.position.y=.42;hand.torch.add(flame);
+
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,settings.quality==="low"?1:1.75));renderer.setSize(innerWidth,innerHeight)}
+function applySettings(){
+  renderer.shadowMap.enabled=world.sun.castShadow=settings.quality==="high";sound.setVolume(settings.volume);
+  $("set-sensitivity").value=settings.sensitivity;$("set-volume").value=settings.volume;$("set-quality").value=settings.quality;$("set-motion").checked=settings.motion;resize();
+}
+function rebuild(){
+  world.build(eraOf(state),state,settings.quality);
+  for(const g of creatures.values())g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  beasts.clear();creatures.clear();
+}
+function save(){
+  const ok=storage.set(KEY,serialize(state));
+  if(!ok&&!saveFailed)flash("toast","Ce navigateur refuse la sauvegarde : la partie sera perdue à la fermeture",6);
+  saveFailed=!ok;
+}
 const locked=()=>document.pointerLockElement===renderer.domElement;
-const ground=(x,z)=>heightAt(x,z,era());
-const mesh=(g,c,x,y,z,parent=world)=>{
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c}));
-  m.position.set(x,y,z);parent.add(m);return m;
-};
-function clearWorld(){
-  world.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
-  world.clear();animalMeshes=[];resourceMeshes.clear();obstacles=[];
-}
-function makeAnimal(a){
-  // Readable modular silhouettes, intentionally simple and not species references.
-  const g=new THREE.Group();world.add(g);
-  const color=era()==="ice-age"?0x806858:0x9a8050;
-  const torso=mesh(new THREE.SphereGeometry(.65,12,8),color,0,.8,0,g);
-  torso.scale.set(1.45,.8,.65);
-  mesh(new THREE.SphereGeometry(.36,10,8),color,.85,1.05,0,g);
-  mesh(new THREE.ConeGeometry(.18,.8,8),color,-1.05,.72,0,g).rotation.z=Math.PI/2;
-  for(const x of [-.5,.5])for(const z of [-.3,.3])mesh(new THREE.CylinderGeometry(.13,.16,.66,6),color,x,.35,z,g);
-  const badge=mesh(new THREE.BoxGeometry(.8,.12,.65),0x6a4830,0,1.3,0,g);
-  badge.visible=!!a.pet?.equipment?.some(e=>e.slot==="saddle");
-  g.userData.badge=badge;g.userData.torso=torso;
-  return g;
-}
-function makeResource(n,terrainColor){
-  const y=ground(n.x,n.z);let m;
-  if(n.kind==="wood"){
-    m=mesh(new THREE.CylinderGeometry(.18,.32,3.8,7),0x554331,n.x,y+1.9,n.z);
-    const top=mesh(new THREE.ConeGeometry(1.7,3.8,7),terrainColor,n.x,y+4,n.z);
-    m.userData.top=top;
-    obstacles.push({x:n.x,z:n.z,radius:.32});
-  }else{
-    const colors={fiber:0x83a55d,food:0xc9a94c,stone:0x999faa,water:0x48a9c5};
-    m=mesh(new THREE.DodecahedronGeometry(.42,0),colors[n.kind],n.x,y+.43,n.z);
-    m.scale.y=n.kind==="stone"?.7:.9;
+const playing=()=>locked()&&!$("colony").open&&!$("finale").open;
+let shake=0,swing=0,cut=true;
+function handle(events){
+  for(const e of events){
+    const d=e.x===undefined?0:Math.hypot(e.x-body.x,e.z-body.z);sound.play(e,d);
+    if(e.type==="notice")flash("toast",e.text,3);
+    else if(e.type==="bite"){shake=1;flash("toast",`${PREDATORS[e.kind].name} : −${body.mountedId?e.damage/2:e.damage} santé`,2.5);if(!settings.motion)$("hurt").animate([{opacity:.9},{opacity:0}],700);else $("hurt").animate([{opacity:.4},{opacity:0}],900)}
+    else if(e.type==="site"){flash("eva","EVA : "+e.eva,9);rebuild();save()}
+    else if(e.type==="echo"){flash("eva",`${ECHOES[e.id].title}. ${ECHOES[e.id].effect}`,9);rebuild();renderMenu(state,true);save()}
+    else if(e.type==="build"){rebuild();save()}
+    else if(e.type==="travel"){yaw=body.yaw;pitch=0;cut=true;crouch=false;$("fade").animate([{opacity:1,background:"#f4f7ee"},{opacity:1,background:"#f4f7ee",offset:.25},{opacity:0,background:"#f4f7ee"}],1400);
+      rebuild();renderMenu(state,true);flash("eva","EVA : "+ARRIVAL[e.era],9);save()}
+    else if(e.type==="camp"){renderColony(panelApi);$("colony").showModal();document.exitPointerLock()}
+    else if(e.type==="finale"){clearTimeout(finaleTimer);finaleTimer=setTimeout(finale,2600)}
+    else if(e.type==="death"){dying=2.6;$("fade").querySelector("p").textContent="EVA te ramène au camp. La moitié des matériaux est restée derrière.";$("fade").classList.add("on")}
   }
-  resourceMeshes.set(n.id,m);
 }
-function makeSettlement(){
-  if(!human())return;
-  CANDIDATES.forEach((p,i)=>{
-    const recruited=col()?.residents.some(r=>r.id===p.id);
-    const x=7+i*2,z=recruited?2:-3,y=ground(x,z);
-    mesh(new THREE.CapsuleGeometry(.25,.85,4,8),recruited?0x72999e:0xb89c79,x,y+.9,z);
-    mesh(new THREE.SphereGeometry(.22,8,6),0x9f775c,x,y+1.6,z);
-  });
-  for(let i=0;i<(col()?.plots??0);i++){
-    const x=7+i*3,z=6,y=ground(x,z);
-    mesh(new THREE.BoxGeometry(2,.12,2),0x5e4030,x,y+.08,z);
-    for(let j=0;j<4;j++)mesh(new THREE.ConeGeometry(.13,.5,5),0x7f9d49,x-.7+j*.45,y+.38,z);
-  }
-  if(col())mesh(new THREE.BoxGeometry(1,.8,1),0x83684f,4,ground(4,2)+.4,2);
+const ARRIVAL={permian:"Retour au marais. Rien n'a bougé sans toi.",jurassic:"Jurassique. Tout ce que tu portais est resté derrière : la matière ne suit pas, le savoir si.",
+  "ice-age":"Âge glaciaire. Le froid tue plus vite que les loups : garde du bois pour un feu.",neolithic:"Néolithique. Des gens vivent ici. Ils n'ont pas besoin de nous, mais ils peuvent nous aider."};
+function finale(){
+  if(!locked()||state.finaleSeen)return;
+  state={...state,finaleSeen:true};save();
+  const st=stance(state);$("finale-title").textContent=st.title;$("finale-text").textContent=st.text;traceList($("finale-traces"),state);
+  const m=Math.round(state.played/60);$("finale-stats").textContent=`${m} minute${m>1?"s":""} de jeu, ${state.deaths} retour${state.deaths>1?"s":""} au camp, divergence ${state.divergence} %.`;
+  $("finale").showModal();document.exitPointerLock();
 }
-function rebuild(resetPosition=true){
-  clearWorld();
-  const palette={
-    permian:[0x859b9a,0x4c5140,0x4d6240],
-    jurassic:[0x9db8a1,0x435f32,0x385b28],
-    "ice-age":[0xb6c4d2,0xa9b8bf,0x687a80],
-    neolithic:[0xb4c9d0,0x79824a,0x537444]
-  }[era()]??[0x859b9a,0x4c5140,0x4d6240];
-  scene.background=new THREE.Color(palette[0]);scene.fog=new THREE.FogExp2(palette[0],.025);
-  const grid=terrainGrid(120,120,era()),geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.Float32BufferAttribute(grid.vertices,3));
-  geo.setIndex(grid.indices);geo.computeVertexNormals();
-  mesh(geo,palette[1],0,0,0);
-  const water=mesh(new THREE.PlaneGeometry(120,120),0x426e83,0,-.7,0);
-  water.rotation.x=-Math.PI/2;water.material.transparent=true;water.material.opacity=.65;
-  const e=state.ecosystems[era()]??={animals:Array.from({length:6},(_,i)=>createAnimal(era()+":animal:"+i,era()+"-placeholder",Math.sin(i*3)*18,Math.cos(i*3)*18))};
-  e.nodes=initializeResources(era(),e.nodes);
-  for(const n of e.nodes)makeResource(n,palette[2]);
-  for(const a of e.animals)animalMeshes.push(makeAnimal(a));
-  for(const b of state.temporal.worlds[era()].buildings){
-    mesh(new THREE.BoxGeometry(3,2,2),0x795b3c,5,ground(5,0)+1,0);
-    obstacles.push({x:5,z:0,radius:1.6});
-  }
-  makeSettlement();
-  if(resetPosition)body={x:0,y:ground(0,5)+1.7,z:5,vy:0};
-  camera.position.set(body.x,body.y,body.z);updateMeshes();
+const panelApi={get state(){return state},set(next){state=next;save();rebuild()}};
+function doAction(action){
+  try{const r=act(state,body,action);state=r.state;body=r.body;if(["use","strike"].includes(action))swing=1;handle(r.events)}
+  catch(e){flash("toast",e.message,3.2)}
 }
-function save(){if(resetting)return;try{localStorage.setItem(storageKey,serialize(state))}catch{notice="Sauvegarde indisponible"}}
-function closest(list,max=4){
-  return list.map(a=>[a,Math.hypot(a.x-body.x,a.z-body.z)]).filter(a=>a[1]<=max).sort((a,b)=>a[1]-b[1])[0]?.[0];
-}
-function nearby(){return closest(eco().animals)}
-function updateMeshes(){
-  for(const n of eco().nodes){
-    const m=resourceMeshes.get(n.id);if(!m)continue;
-    if(m.userData.top)m.userData.top.scale.setScalar(.45+.55*n.stock/n.max);
-    else m.visible=n.stock>0;
-  }
-  eco().animals.forEach((a,i)=>{
-    const g=animalMeshes[i];
-    g.position.set(a.x,ground(a.x,a.z),a.z);g.rotation.y=-a.heading;
-    g.visible=a.id!==mountedId;
-    g.userData.badge.visible=!!a.pet?.equipment?.some(e=>e.slot==="saddle");
-    g.userData.torso.material.color.setHex(a.pet?.tamed?0x78966b:era()==="ice-age"?0x806858:0x9a8050);
-  });
-}
-function warp(direction){
-  if(mountedId)throw Error("Descendez de votre monture avant le voyage");
-  const i=CAMPAIGN_ERAS.indexOf(era()),next=CAMPAIGN_ERAS[i+direction];
-  if(!next)throw Error("Aucune destination dans cette direction");
-  const prepared=direction>0?repairNext(state):state;
-  state=travel(prepared,next);rebuild();notice="Arrivée : "+ERA_NAMES[next];
-}
-const saddle={slot:"saddle",tier:1,gaits:["quadruped"],minMass:200};
-function interact(key){
-  if(state.survivor.health<=0)throw Error("Vous avez succombé. Échap puis Nouvelle partie.");
-  if(key==="KeyE"){
-    const node=closest(eco().nodes.filter(n=>n.stock>0),4);
-    if(!node)throw Error("Approchez une ressource disponible");
-    state=harvestLocal(state,node.id);notice=RESOURCE_LABELS[node.kind]+" +1";
-  }else if(key==="KeyB"){
-    if(mountedId)throw Error("Descendez avant de construire");
-    if(campDist()>8)throw Error("Rejoignez le site de campement près de l'arrivée");
-    state=shelter(state,"first-shelter");rebuild(false);notice="Abri construit";
-  }else if(key==="KeyT")warp(1);
-  else if(key==="KeyR")warp(-1);
-  else if(key==="KeyG"){state=eatDrink(state,"food");notice="Nourriture consommée"}
-  else if(key==="KeyH"){state=eatDrink(state,"water");notice="Eau consommée"}
-  else if(key==="Digit1"||key==="Digit2"||key==="Digit3"){
-    const kind={Digit1:"axe",Digit2:"spear",Digit3:"torch"}[key];
-    state=fabricate(state,kind,kind+"-"+crypto.randomUUID());notice="Outil fabriqué : "+kind;
-  }else if(key==="KeyF"){
-    const a=nearby();if(!a)throw Error("Approchez une créature");
-    if((inv().counts.fiber??0)<1)throw Error("Fabriquez une ration : récoltez des fibres (E)");
-    a.pet=feed(a.pet??companion(a.id,{diet:"herbivore",gait:"quadruped"},1000),"herbivore",1);
-    inv().counts.fiber--;notice="Confiance "+a.pet.trust+" / 100";
-  }else if(key==="KeyM"){
-    if(mountedId){
-      const a=eco().animals.find(a=>a.id===mountedId);if(a?.pet)a.pet=dismount(a.pet);
-      mountedId=null;notice="À pied";
-    }else{
-      const a=nearby();if(!a?.pet?.tamed)throw Error("Créature non domestiquée");
-      if(!a.pet.equipment.some(e=>e.slot==="saddle")){
-        if((inv().counts.fiber??0)<4)throw Error("Selle : quatre fibres");
-        a.pet=equip(a.pet,saddle,1);inv().counts.fiber-=4;
-      }
-      a.pet=mount(a.pet,80);mountedId=a.id;notice="Monture équipée";
-    }
-  }else if(key==="KeyC"){
-    const a=nearby();if(!a?.pet?.tamed||mountedId)throw Error("Approchez un compagnon à pied");
-    a.command=a.command==="follow"?"stay":"follow";notice=a.command==="follow"?"Compagnon : suivre":"Compagnon : attendre";
-  }else if(key==="KeyV"){
-    if(!human()||campDist()>8)throw Error("Rejoignez le camp humain près de l'arrivée");
-    if(mountedId)throw Error("Descendez avant de gérer le camp");
-    renderColony();dialog.showModal();document.exitPointerLock();
-  }
-  else return;
-  save();
-}
-function section(title){
-  const e=document.createElement("section"),h=document.createElement("h3");h.textContent=title;e.append(h);panel.append(e);return e;
-}
-function line(parent,content){const p=document.createElement("p");p.textContent=content;parent.append(p)}
-function action(parent,label,fn,disabled=false){
-  const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;
-  b.onclick=()=>{try{state=fn(state);notice="Action effectuée";save();rebuild(false)}catch(e){notice=e.message}renderColony()};
-  parent.append(b);
-}
-function renderColony(){
-  panel.replaceChildren();
-  const c=col();line(panel,notice);
-  if(!c){
-    line(panel,"Fondez une colonie après avoir construit un abri.");
-    action(panel,"Fonder le camp",foundColony,!state.temporal.worlds[era()].buildings.length);return;
-  }
-  const people=section("Habitants");
-  for(const p of CANDIDATES){
-    const r=c.residents.find(r=>r.id===p.id);
-    if(!r){action(people,"Recruter "+p.name+" · 2 nourriture",s=>recruitResident(s,p.id),(inv().counts.food??0)<2);continue}
-    line(people,r.name+" · "+r.role+" · moral "+r.morale+"%");
-    for(const role of ROLES.filter(k=>k!=="farmer"||era()==="neolithic"))
-      action(people,{idle:"Repos",hunter:"Chasse",woodcutter:"Bois",farmer:"Culture"}[role],s=>setRole(s,r.id,role),r.role===role);
-  }
-  const stocks=section("Stocks du camp");
-  for(const id of Object.keys(RESOURCE_LABELS)){
-    line(stocks,RESOURCE_LABELS[id]+" · camp "+c.stocks[id]+" / 100 · sac "+(inv().counts[id]??0));
-    action(stocks,"Déposer "+RESOURCE_LABELS[id],s=>deposit(s,id),!(inv().counts[id]>0)||c.stocks[id]>=100);
-    action(stocks,"Retirer "+RESOURCE_LABELS[id],s=>withdraw(s,id),!c.stocks[id]);
-  }
-  const farms=section("Exploitation");
-  if(era()==="neolithic"){
-    line(farms,"Parcelles : "+c.plots+"/4 · 1 eau et 1 cultivateur par parcelle et cycle.");
-    action(farms,"Créer une parcelle · 2 bois + 2 fibres",plant,c.plots>=4||c.stocks.wood<2||c.stocks.fiber<2);
-  }else line(farms,"L'agriculture sera disponible au Néolithique.");
-  const market=section("Troc");
-  line(market,"Marchand : "+c.trader.food+" nourriture · "+c.trader.stone+" pierre");
-  action(market,"2 bois → 1 nourriture",s=>trade(s,"food"),c.stocks.wood<2||!c.trader.food);
-  action(market,"2 nourriture → 1 pierre",s=>trade(s,"stone"),c.stocks.food<2||!c.trader.stone);
-  line(panel,"Production et consommation toutes les 20 secondes en jeu, y compris dans les colonies déjà visitées.");
-}
-start.onclick=()=>{try{const p=renderer.domElement.requestPointerLock();p?.catch?.(()=>{notice="Verrouillage souris indisponible"});}catch{notice="Verrouillage souris indisponible"}};
-document.querySelector("#close-colony").onclick=()=>dialog.close();
-document.querySelector("#reset").onclick=()=>{if(confirm("Effacer la sauvegarde locale et recommencer ?")){resetting=true;try{localStorage.removeItem(storageKey)}catch{}location.reload()}};
-document.addEventListener("pointerlockchange",()=>{
-  start.hidden=locked();document.querySelector("#reset").hidden=locked();keys.clear();if(!locked())save();
-});
-document.addEventListener("mousemove",e=>{if(locked()){yaw-=e.movementX*.002;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.002));camera.rotation.set(pitch,yaw,0)}});
+// Letters use the printed key (AZERTY or QWERTY); movement and digits use physical position.
+const LETTERS={e:"use",b:"build",x:"fire",l:"torch",g:"eat",h:"drink",t:"forward",r:"back",f:"feed",m:"mount",o:"order",p:"drop",v:"camp"},DIGITS={Digit1:"axe",Digit2:"spear",Digit3:"make-torch"};
+const keys=new Set();
 document.addEventListener("keydown",e=>{
-  if(!locked()||dialog.open)return;keys.add(e.code);if(e.repeat)return;
-  try{interact(e.code)}catch(err){notice=err.message}
+  if(!playing()||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(["Space","Tab"].includes(e.code)||e.key==="/"||e.key==="'")e.preventDefault();
+  keys.add(e.code);if(e.repeat||dying>0)return;
+  const k=e.key.toLowerCase();
+  if(k==="c")crouch=!crouch;else if(DIGITS[e.code])doAction(DIGITS[e.code]);else if(LETTERS[k])doAction(LETTERS[k]);
 });
-document.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
-window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-window.addEventListener("pagehide",save);
-rebuild();
-let last=performance.now(),saveElapsed=0,hudElapsed=0;
+document.addEventListener("keyup",e=>keys.delete(e.code));addEventListener("blur",()=>keys.clear());
+document.addEventListener("mousedown",e=>{if(playing()&&e.button===0&&!dying)doAction("strike")});
+document.addEventListener("mousemove",e=>{if(!locked())return;yaw-=e.movementX*.002*settings.sensitivity;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.002*settings.sensitivity))});
+document.addEventListener("pointerlockchange",()=>{
+  keys.clear();$("menu").hidden=locked()||$("colony").open||$("finale").open;$("hud").hidden=!locked();
+  if(locked()){started=true;$("status").textContent="";sound.start();if(campaignComplete(state)&&!state.finaleSeen)finaleTimer=setTimeout(finale,1500)}else{renderMenu(state,true);save();sound.pause()}
+});
+function enter(){
+  const refuse=()=>{$("menu").hidden=false;$("status").textContent="Le navigateur n'a pas capturé la souris. Attends une seconde puis réessaie."};
+  try{renderer.domElement.requestPointerLock()?.catch?.(refuse)}catch{refuse()}
+}
+$("start").onclick=enter;document.addEventListener("pointerlockerror",()=>{$("menu").hidden=false});
+$("close-colony").onclick=()=>$("colony").close();$("finale-close").onclick=()=>$("finale").close();
+for(const id of ["colony","finale"])$(id).addEventListener("close",()=>{if(!locked()){$("menu").hidden=false;enter()}});
+$("reset").onclick=()=>{
+  if(!confirm("Recommencer depuis le crash ? La partie en cours sera remplacée."))return;
+  clearTimeout(finaleTimer);state=enterEra(newSession());body=spawnBody(state);yaw=body.yaw;pitch=0;cut=true;dying=0;crouch=false;$("fade").classList.remove("on");rebuild();save();renderMenu(state,false);
+};
+for(const [id,key,read] of [["set-sensitivity","sensitivity",e=>+e.value],["set-volume","volume",e=>+e.value],["set-quality","quality",e=>e.value],["set-motion","motion",e=>e.checked]])
+  $(id).onchange=e=>{const q=settings.quality;settings[key]=read(e.target);storage.set(SETTINGS,JSON.stringify(settings));applySettings();if(q!==settings.quality)rebuild()};
+addEventListener("resize",resize);addEventListener("pagehide",()=>{if(started)save()});
+
+const V=new THREE.Vector3();let eyeY=0,stride=0,bob=0;
+function drawCreatures(dt){
+  const era=eraOf(state),eco=state.ecosystems[era],alive=new Set();
+  for(const a of [...eco.animals,...eco.predators]){
+    alive.add(a.id);let g=creatures.get(a.id);if(!g){g=makeCreature(a.kind??a.species);creatures.set(a.id,g);beasts.add(g)}
+    const y=heightAt(a.x,a.z,era),far=Math.hypot(a.x-body.x,a.z-body.z)>130;
+    g.visible=!far&&a.id!==body.mountedId&&!(a.mode==="dead"&&a.timer<215);
+    if(!g.visible)continue;
+    poseCreature(g,a.x,a.kind?Math.max(y,WATER-.4):y,a.z,a.heading,dt,{dead:a.mode==="dead",alert:a.mode==="stalk",lunge:a.mode==="charge"});
+    if(a.pet){g.userData.collar.visible=!!a.pet.tamed;g.userData.saddle.visible=a.pet.equipment.some(e=>e.slot==="saddle")}
+  }
+  for(const [id,g] of creatures)if(!alive.has(id)){beasts.remove(g);g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});creatures.delete(id)}
+}
+function prompt(){
+  const f=focus(state,body),a=nearbyAnimal(state,body);
+  if(f?.type==="site"){const need=f.target.cost?" ("+Object.entries(f.target.cost).map(([k,v])=>`${v} ${RESOURCE_LABELS[k].toLowerCase()}`).join(", ")+")":"";return `E  ${f.target.verb}${need}`}
+  if(f?.type==="deed")return `E  ${f.target.verb} (${Object.entries(f.target.cost).map(([k,v])=>`${v} ${RESOURCE_LABELS[k].toLowerCase()}`).join(", ")}). ${deedPromise(f.target.id)}`;
+  if(a)return a.pet?.tamed?(a.pet.mounted?"":"M  Monter    O  Ordre"):`F  Nourrir (1 fibre)   confiance ${a.pet?.trust??0} / 80`;
+  if(f)return `E  ${RESOURCE_LABELS[f.target.kind]}, reste ${f.target.stock}`;
+  return "";
+}
+function hud(){
+  const o=objective(state),eco=state.ecosystems[eraOf(state)];let bearing=0,distance="";
+  if(o.target){const dx=o.target.x-body.x,dz=o.target.z-body.z,d=Math.hypot(dx,dz);bearing=Math.atan2(dx,-dz)+yaw;distance=`${Math.round(d)} m`}
+  const threat=eco.predators.filter(p=>["stalk","charge"].includes(p.mode)).map(p=>({p,d:Math.hypot(p.x-body.x,p.z-body.z)})).sort((a,b)=>a.d-b.d)[0];
+  let warn=null;
+  if(threat){const rel=Math.atan2(threat.p.x-body.x,-(threat.p.z-body.z))+yaw,side=Math.cos(rel)>.5?"devant toi":Math.cos(rel)<-.5?"derrière toi":Math.sin(rel)>0?"à droite":"à gauche";
+    warn=threat.p.mode==="charge"?`${PREDATORS[threat.p.kind].name} charge, ${side}`:`${PREDATORS[threat.p.kind].name} t'observe, ${side}`}
+  const t=Math.round(temperature(state));
+  renderHud(state,{goal:o.text,distance:[distance,`${t} °C`,isNight(state.clock)?"nuit":""].filter(Boolean).join(", "),bearing,prompt:prompt(),threat:warn});
+  $("needle").style.visibility=o.target?"visible":"hidden";world.setTarget(o.target);
+}
+let last=performance.now(),saveIn=5,hudIn=0,ambIn=0;
 function frame(now){
-  requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
-  if(locked()&&!dialog.open&&state.survivor.health>0){
-    const forward=Number(keys.has("KeyW")||keys.has("KeyZ"))-Number(keys.has("KeyS")),side=Number(keys.has("KeyD"))-Number(keys.has("KeyA")||keys.has("KeyQ"));
-    const sprint=keys.has("ShiftLeft")&&state.survivor.stamina>0,norm=Math.max(1,Math.hypot(forward,side));
-    body=moveBody(body,{x:(-Math.sin(yaw)*forward+Math.cos(yaw)*side)/norm,z:(-Math.cos(yaw)*forward-Math.sin(yaw)*side)/norm,sprint,crouch:keys.has("ControlLeft"),jump:keys.has("Space"),mounted:!!mountedId},dt,{era:era(),obstacles});
-    camera.position.set(body.x,body.y+(mountedId ? .6 : 0),body.z);
-    state=step(state,dt,{sprinting:sprint&&!!(forward||side),underwater:body.underwater});
-    eco().nodes=advanceNodes(eco().nodes,dt);
-    eco().animals=eco().animals.map(a=>{
-      if(a.id===mountedId)return {...a,x:body.x,z:body.z,heading:-yaw};
-      if(!a.pet?.tamed)return advanceAnimal(a,dt,body);
-      const dx=body.x-a.x,dz=body.z-a.z,d=Math.hypot(dx,dz);
-      if(a.command!=="follow"||d<2.8)return a;
-      const speed=Math.min(d-2.8,3*dt);
-      return {...a,x:a.x+dx/d*speed,z:a.z+dz/d*speed,heading:Math.atan2(dz,dx)};
-    });
-    updateMeshes();
-    if((saveElapsed+=dt)>5){save();saveElapsed=0}
+  requestAnimationFrame(frame);
+  // Simulation time is capped per frame; the death fade is not, or it would drag on slow machines.
+  const elapsed=Math.max(0,(now-last)/1000),real=Math.min(.25,elapsed);last=now;
+  const era=eraOf(state);let moved=0;
+  if(playing()){
+    if(dying>0){dying-=elapsed;if(dying<=0){dying=0;const r=recover(state);state=r.state;body=r.body;yaw=body.yaw;pitch=0;cut=true;crouch=false;$("fade").classList.remove("on");save()}}
+    else{
+      const f=Number(keys.has("KeyW"))-Number(keys.has("KeyS")),r=Number(keys.has("KeyD"))-Number(keys.has("KeyA"));
+      const input={x:-Math.sin(yaw)*f+Math.cos(yaw)*r,z:-Math.cos(yaw)*f-Math.sin(yaw)*r,sprint:keys.has("ShiftLeft")||keys.has("ShiftRight"),crouch,jump:keys.has("Space")};
+      const before=body;body={...body,yaw};
+      // Sub-steps keep physics stable when the frame rate drops.
+      for(let left=real;left>1e-6&&!dying;left-=.05){const q=advance(state,body,input,Math.min(.05,left));state=q.state;body=q.body;handle(q.events)}
+      moved=Math.hypot(body.x-before.x,body.z-before.z);
+      stride+=moved;if(stride>(body.mountedId?3:2)&&!body.swimming){stride=0;sound.footstep(body.wet)}
+      if((saveIn-=real)<0){save();saveIn=5}
+    }
+    if((ambIn-=real)<0){ambIn=.25;const g=heightAt(body.x,body.z,era);sound.ambience({era,night:isNight(state.clock),water:Math.max(0,Math.min(1,1-(g-WATER)/1.6)),fire:sheltered(state,body)?1:0})}
   }
-  hudElapsed+=dt;
-  if(hudElapsed>.1||!locked()){
-    hudElapsed=0;
-    const s=state.survivor,n=closest(eco().nodes,4),p=nearby();
-    const counts=Object.entries(RESOURCE_LABELS).map(([id,name])=>name+" "+(inv().counts[id]??0)).join(" · ");
-    const goal=!state.temporal.worlds[era()].buildings.length?"Construire un abri (4 bois, site de campement)":era()==="jurassic"&&!state.temporal.unlocked.includes("ice-age")?"Réparer le module : 2 pierres (T)":era()==="ice-age"&&!state.temporal.unlocked.includes("neolithic")?"Fonder le camp, recruter, obtenir 2 nourriture (V puis T)":"Explorer ou voyager";
-    hud.textContent="AION / EVA — "+ERA_NAMES[era()]+"\n"+goal+"\nSanté "+Math.round(s.health)+" · Faim "+Math.round(s.hunger)+" · Soif "+Math.round(s.thirst)+" · O₂ "+Math.round(s.oxygen)+"\n"+counts+"\nCharge "+mass(inv()).toFixed(1)+"/"+inv().capacity+" kg"+(col()?" · Camp : "+col().residents.length+" habitants":"")+"\n"+(n?RESOURCE_LABELS[n.kind]+" : "+n.stock+"/"+n.max+" [E]":"")+(p?" · Créature : "+(p.pet?.tamed?"apprivoisée":p.pet?.trust??0)+" [F]":"")+"\n"+(state.survivor.health<=0?"Vous avez succombé. Échap puis Nouvelle partie.":notice);
+  const eye=body.y+(body.mountedId?1.1:0);eyeY=cut?eye:eyeY+(eye-eyeY)*(1-Math.exp(-16*real));cut=false;
+  bob+=moved*2.1;shake=Math.max(0,shake-real*2.4);swing=Math.max(0,swing-real*3.4);
+  const k=settings.motion?0:1;
+  camera.position.set(body.x,eyeY+Math.sin(bob)*.03*k,body.z);
+  camera.rotation.set(pitch+Math.sin(shake*21)*shake*.035*k,yaw,Math.sin(shake*17)*shake*.03*k);
+  const inv=bag(state),show=state.torch?"torch":toolOf(inv,"spear")?"spear":toolOf(inv,"axe")?"axe":null;
+  for(const [kind,m] of Object.entries(hand)){
+    m.visible=kind===show&&!body.swimming;if(!m.visible)continue;
+    const s=Math.sin(swing*Math.PI),y=Math.sin(bob)*.012*k;
+    if(kind==="spear"){m.position.set(.34,-.3+y,-.45-s*.75);m.rotation.set(.06,.06,0)}else{m.position.set(.46,-.56+y,-.8-s*.15);m.rotation.set(-.2-s*.9,-.2,.08)}
   }
+  flame.scale.y=1+.2*Math.sin(now*.02);torchLight.intensity=state.torch?15+2*Math.sin(now*.017):0;
+  const c=layoutOf(era).cave;
+  drawCreatures(playing()?real:0);world.update(state,V.copy(camera.position),real,!!c&&Math.hypot(body.x-c.x,body.z-c.z)<c.r-1);
+  if((hudIn-=real)<0){hudIn=.08;hud()}
   renderer.render(scene,camera);
 }
+applySettings();rebuild();renderMenu(state,started);$("status").textContent=status;
+// Read-only view plus a teleport for the automated browser check; absent from normal play.
+if(new URLSearchParams(location.search).has("test"))window.timewarp={
+  get state(){return state},get body(){return body},info:()=>renderer.info.render,act:doAction,
+  set(next){state=enterEra(next);rebuild()},place(x,z,y=yaw){body={...body,x,z,y:heightAt(x,z,eraOf(state))+1.7,vy:0};yaw=y;cut=true},look(y,p=0){yaw=y;pitch=p}};
 requestAnimationFrame(frame);

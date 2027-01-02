@@ -1,21 +1,22 @@
-# Systèmes détaillés v0.2
-## Survie
-Variables normalisées 0–100: hydratation, nutrition, fatigue, température corporelle, santé, endurance. L'effort, météo, vêtements et charge modulent les besoins. Alertes graduelles et effets lisibles. Eau brute à traiter; nourriture périssable; blessures localisées et soins adaptés. Difficulté configurable.
-## Crafting
-Recette = entrées, outils, station, compétence, énergie, temps, sorties. Réservation atomique des ingrédients; annulation restitue les éléments non consommés. Hache initiale à durabilité limitée. Chaîne bois > pierre > os > cuivre > bronze > fer > acier > vapeur > électricité > électronique > fusion. Les branches ne contournent pas les prérequis matériels locaux.
-## Construction
-Fondations, murs, toits, portes, stockage, ateliers, clôtures, agriculture, réseaux d'eau et d'énergie. Validation de support, pente, collision, propriété, ressources. Dégradation et réparation. Plans réutilisables, bâtiments non transférables.
-## Écosystème
-Agents avec faim, soif, repos, reproduction, territoire, peur et régime. Prédateurs et proies régulés par capacité du milieu; simulation agrégée hors écran. Pas de reproduction illimitée. Domestication par confiance et besoins; espèces non domestiquables possibles. Selles et équipements validés par gabarit et masse.
-## Population
-PNJ avec métier, compétence, besoins, loyauté, relations et domicile. Tableau de tâches, horaires, stocks, salaires ou échanges, sécurité, soins. Recrutement volontaire, départ possible. Gouverneur délègue sans supprimer l'autonomie individuelle.
-## Économie
-Offre et demande locales, coût de transport, péremption, taxes, pénuries. Troc puis monnaie selon époque. Comptabilité des entrées/sorties; pas de création gratuite par changement d'époque.
-## Transport
-Montures, véhicules terrestres, maritimes, aériens et spatiaux. Contrôles distincts, sièges, carburant, capacité, dégâts, maintenance. Modules de transport temporel soumis à masse et énergie.
-## Temporal Legacy
-Événement causal avec source, date, acteurs, portée, préconditions, effets et confiance. Calcul d'un futur dérivé explicite; ne jamais écraser Origin. Les effets ne sont pas des prédictions historiques réelles.
-## Missions
-Types: survie, exploration, recherche, sauvetage, commerce, diplomatie, défense, enquête, construction, transport. Objectifs à états, reprise après sauvegarde, alternatives non violentes lorsque cohérentes. Prologue: crash > nage > caisse > collecte > hache cassée > abri > signal > retour > saut.
-## Tests d'acceptation
-Épuisement d'une ressource sans valeur négative; annulation de craft sans duplication; bâtiment persistant après saut; équipement incompatible refusé; PNJ absent de deux époques simultanément; Origin inchangé par branche alternative; chargement d'une sauvegarde versionnée; absence de faune anachronique dans Origin.
+# Systèmes — règles v0.15
+
+## Jouables
+**Survie** (0 à 100). Faim −0,09/s, soif −0,14/s (−0,30 en courant), souffle −12/s en courant, +8/s sinon. À zéro : faim −1 santé/s, soif −2, froid −3, air −10. Santé +0,7/s si faim, soif et chaleur dépassent 35.
+
+**Chaleur.** Température ressentie = climat de l'époque selon l'heure, −8 si mouillé, +6 avec une torche. Sous 5 °C, on perd `(5 − ressenti) × 0,035` par seconde. Près d'un feu, d'un abri ou d'un refuge : +8/s.
+
+**Outils.** Hache : 2 bois au lieu de 1, usure 4. Lance : 34 dégâts, usure 8, portée 3,8 m devant soi. Torche : environ deux minutes. Un outil cassé quitte le sac. Le sac porte 30 kg ; ce qui n'entre pas reste sur place.
+
+**Prédateurs.** Patrouille, puis observation (grondement, 1,6 à 2,6 s), charge (5 s au plus), morsure, repli. S'accroupir divise la détection par deux, courir l'augmente de 35 %, la nuit de 20 %. Réponses : torche, feu, abri, eau, lance, fuite hors du territoire. Ils reviennent après quatre minutes, sauf le grand théropode.
+
+**Mort.** Retour au camp (ou à l'arrivée) à 60 de santé, moitié des matériaux perdue, outils conservés, divergence +3.
+
+**Camp.** Cycle de 20 secondes, aussi dans les époques déjà visitées ; rien hors ligne. Recruter coûte 2 nourriture. Limites : 100 par ressource, 4 parcelles.
+
+**Saut.** Abri construit, objectifs de l'époque accomplis, présence au camp ou au dernier objectif. En plus : 2 pierres au Jurassique ; une recrue et 2 nourriture à l'âge glaciaire. L'arrivée se fait les mains vides, et chaque époque garde son propre sac.
+
+## Prévus
+Recettes à poste de travail, construction libre avec validation de pente et de support, nourriture périssable, eau à traiter, blessures et soins, écosystème où les prédateurs chassent les proies, habitants avec logement et relations.
+
+## Invariants
+Aucune ressource négative ni dupliquée ; une action refusée ne change rien ; un habitant n'existe que dans une époque ; Origin n'est jamais modifiée ; une sauvegarde invalide n'est jamais chargée à moitié.

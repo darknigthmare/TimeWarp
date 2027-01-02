@@ -1,4 +1,6 @@
 # Atlas des 40 destinations
+> Horizon, pas contenu livré. Époques jouables : 1, 3, 5 et 6, décrites dans la [bible](GAME_DESIGN.md). Règle d'entrée d'une nouvelle époque : section 9 de la bible.
+
 Dates indicatives et régions à valider historiquement. Ordre du catalogue distinct de l'ordre des missions; les destinations contemporaines peuvent se chevaucher.
 
 ## 1. Permien — -280 Ma

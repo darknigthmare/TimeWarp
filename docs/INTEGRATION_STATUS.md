@@ -1,6 +1,12 @@
-# v0.14 — Companions & Civilization
-The browser adapter connects the existing temporal, crafting, survival, terrain, wildlife and taming kernels to a four-era campaign. The game loop preserves each local inventory, finite resource node, animal and settlement. `src/progression.mjs` defines the Permian → Jurassic → ice age → Neolithic gates and maps runtime alias IDs to the existing atlas. `src/civilization.mjs` implements immutable settlement state, recruitment/roles, production/consumption, morale, bounded stockpiles, farming, and finite merchant barter. All settlements tick with active simulation time; no wall clock offline progression. Food consumed by the survivor is removed from inventory.
-
-Verification: run `npm test` (47 tests) and `node --check src/browser.mjs`. Node tests check pure logic and serialization; visual realism and historical data are not inferred from passing tests. Browser limitations and controls: [BROWSER_PROTOTYPE.md](BROWSER_PROTOTYPE.md).
-
-Validation environment: 47/47 Node tests passed locally and browser module syntax passed. A real Chromium smoke test was attempted, but the installed launcher had no browser binary and the replacement download was denied. Real WebGL behavior is therefore not verified in this iteration.
+# État — v0.15 « Traces »
+| Domaine | État | Preuve |
+|---|---|---|
+| Campagne Permien → Néolithique | Jouable de bout en bout | Robot, `tests/campaign.test.mjs` |
+| Cartes, accès, placements | Jouable | `tests/echoes.test.mjs` |
+| Prédateurs, froid, feu, torche | Jouable | idem |
+| Traces et divergence | 5 traces | idem |
+| Sauvegarde v2 et conversion v1 | En place | idem |
+| Clavier, menus, camp, mort, hors ligne | En place | `tests/browser/smoke.mjs` |
+| Son | En place, **non écouté** | Aucune preuve automatique |
+| Fluidité sur machine réelle | **Inconnue** | À mesurer |
+| Plaisir et durée en découverte | **Inconnus** | À éprouver |
