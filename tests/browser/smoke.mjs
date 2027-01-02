@@ -71,8 +71,9 @@ const scenarios={
   }
 };
 let failed=0;
-await Promise.all(Object.entries(scenarios).map(async ([name,run])=>{
+// One at a time: parallel software rendering starves every page on small CI machines.
+for(const [name,run] of Object.entries(scenarios)){
   try{const g=await run();assert.deepEqual(g.problems,[]);await g.context.close();console.log("ok   "+name)}
   catch(e){failed++;console.error("ÉCHEC "+name+"\n"+e.stack)}
-}));
+}
 await browser.close();server.close();process.exitCode=failed?1:0;

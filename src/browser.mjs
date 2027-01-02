@@ -164,10 +164,11 @@ function hud(){
 let last=performance.now(),saveIn=5,hudIn=0,ambIn=0;
 function frame(now){
   requestAnimationFrame(frame);
-  const real=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+  // Simulation time is capped per frame; the death fade is not, or it would drag on slow machines.
+  const elapsed=Math.max(0,(now-last)/1000),real=Math.min(.25,elapsed);last=now;
   const era=eraOf(state);let moved=0;
   if(playing()){
-    if(dying>0){dying-=real;if(dying<=0){dying=0;const r=recover(state);state=r.state;body=r.body;yaw=body.yaw;pitch=0;cut=true;crouch=false;$("fade").classList.remove("on");save()}}
+    if(dying>0){dying-=elapsed;if(dying<=0){dying=0;const r=recover(state);state=r.state;body=r.body;yaw=body.yaw;pitch=0;cut=true;crouch=false;$("fade").classList.remove("on");save()}}
     else{
       const f=Number(keys.has("KeyW"))-Number(keys.has("KeyS")),r=Number(keys.has("KeyD"))-Number(keys.has("KeyA"));
       const input={x:-Math.sin(yaw)*f+Math.cos(yaw)*r,z:-Math.cos(yaw)*f-Math.sin(yaw)*r,sprint:keys.has("ShiftLeft")||keys.has("ShiftRight"),crouch,jump:keys.has("Space")};
