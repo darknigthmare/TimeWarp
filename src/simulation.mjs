@@ -7,7 +7,7 @@ import {initializeResources,harvestLocal,RESOURCE_LABELS} from "./world-resource
 import {step,shelter,travel,fabricate} from "./session.mjs";
 import {CAMPAIGN_ERAS,ERA_NAMES,repairNext,eatDrink,useSite,useDeed,nextSite,campaignComplete} from "./progression.mjs";
 import {HUMAN_ERAS} from "./civilization.mjs";
-import {spend,add,toolOf,wearTool} from "./crafting.mjs";
+import {spend,add,toolOf,wearTool,items} from "./crafting.mjs";
 import {ambient,warmthRate,isNight} from "./climate.mjs";
 import {createPredator,advancePredator,hurtPredator,PREDATORS} from "./threats.mjs";
 import {companion,feed,equip,mount,dismount} from "./taming.mjs";
@@ -108,7 +108,7 @@ export function advance(s,body,input,dt){
   }
   const animals=eco.animals.map(a=>{
     if(a.id===b.mountedId)return {...a,x:b.x,z:b.z,heading:-(b.yaw??0)+Math.PI*1.5};
-    if(!a.pet?.tamed)return advanceAnimal(a,dt,b,era);
+    if(!a.pet?.tamed)return advanceAnimal(a,dt,b,era,!!input.crouch&&!b.mountedId);
     const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
     if(a.command!=="follow"||d<3.2)return a;
     const go=Math.min(d-3.2,5.5*dt);
@@ -220,6 +220,13 @@ export function act(s,body,action){
       return say(fabricate(s,action,uid(action)),TOOL_NAMES[action]+" fabriquée",{type:"craft"});
     case "make-torch":return say(fabricate(s,"torch",uid("torch")),"Torche fabriquée",{type:"craft"});
     case "strike":return strike(s,body);
+    case "drop":{
+      // Sets down the heaviest load so that a full bag is never a dead end.
+      const c=bag(s).counts,kind=Object.keys(c).filter(k=>c[k]>0).sort((a,b)=>c[b]*items[b].mass-c[a]*items[a].mass)[0];
+      if(!kind)throw Error("Le sac est vide");
+      const n=Math.min(5,c[kind]);
+      return say(withBag(s,spend(bag(s),{[kind]:n})),`${RESOURCE_LABELS[kind]} −${n}, laissé sur place`);
+    }
     case "eat":return say(eatDrink(s,"food"),"Tu manges",{type:"consume"});
     case "drink":return say(eatDrink(s,"water"),"Tu bois",{type:"consume"});
     case "forward":return warp(s,body,1);

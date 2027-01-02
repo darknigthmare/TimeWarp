@@ -11,7 +11,7 @@ import {heightAt} from "./terrain.mjs";
 import {toolOf} from "./crafting.mjs";
 import {PREDATORS} from "./threats.mjs";
 import {ECHOES,stance} from "./legacy.mjs";
-import {deedPromise} from "./progression.mjs";
+import {deedPromise,campaignComplete} from "./progression.mjs";
 import {RESOURCE_LABELS} from "./world-resources.mjs";
 import {isNight} from "./climate.mjs";
 import {renderColony} from "./colony-panel.mjs";
@@ -30,7 +30,9 @@ let state,started=false,status="";
     catch(e){storage.set(key+"-illisible",raw);status=e.message+". Une copie est conservée ; une nouvelle partie est prête."}
   state=enterEra(state??newSession());
 }
-let body=spawnBody(state,started&&!!state.temporal.worlds[eraOf(state)].buildings.length),yaw=body.yaw,pitch=0,crouch=false,dying=0,saveFailed=false;
+let body=spawnBody(state,started&&!!state.temporal.worlds[eraOf(state)].buildings.length),yaw=body.yaw,pitch=0,crouch=false,dying=0,saveFailed=false,finaleTimer=0;
+// The page was closed during the death fade: finish the rescue, penalty included.
+if(state.survivor.health<=0){const r=recover(state);state=r.state;body=r.body;yaw=body.yaw}
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,700);camera.rotation.order="YXZ";scene.add(camera);
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"})}
@@ -77,13 +79,15 @@ function handle(events){
     else if(e.type==="travel"){yaw=body.yaw;pitch=0;cut=true;crouch=false;$("fade").animate([{opacity:1,background:"#f4f7ee"},{opacity:1,background:"#f4f7ee",offset:.25},{opacity:0,background:"#f4f7ee"}],1400);
       rebuild();renderMenu(state,true);flash("eva","EVA : "+ARRIVAL[e.era],9);save()}
     else if(e.type==="camp"){renderColony(panelApi);$("colony").showModal();document.exitPointerLock()}
-    else if(e.type==="finale")setTimeout(finale,2600);
+    else if(e.type==="finale"){clearTimeout(finaleTimer);finaleTimer=setTimeout(finale,2600)}
     else if(e.type==="death"){dying=2.6;$("fade").querySelector("p").textContent="EVA te ramène au camp. La moitié des matériaux est restée derrière.";$("fade").classList.add("on")}
   }
 }
 const ARRIVAL={permian:"Retour au marais. Rien n'a bougé sans toi.",jurassic:"Jurassique. Tout ce que tu portais est resté derrière : la matière ne suit pas, le savoir si.",
   "ice-age":"Âge glaciaire. Le froid tue plus vite que les loups : garde du bois pour un feu.",neolithic:"Néolithique. Des gens vivent ici. Ils n'ont pas besoin de nous, mais ils peuvent nous aider."};
 function finale(){
+  if(!locked()||state.finaleSeen)return;
+  state={...state,finaleSeen:true};save();
   const st=stance(state);$("finale-title").textContent=st.title;$("finale-text").textContent=st.text;traceList($("finale-traces"),state);
   const m=Math.round(state.played/60);$("finale-stats").textContent=`${m} minute${m>1?"s":""} de jeu, ${state.deaths} retour${state.deaths>1?"s":""} au camp, divergence ${state.divergence} %.`;
   $("finale").showModal();document.exitPointerLock();
@@ -94,7 +98,7 @@ function doAction(action){
   catch(e){flash("toast",e.message,3.2)}
 }
 // Letters use the printed key (AZERTY or QWERTY); movement and digits use physical position.
-const LETTERS={e:"use",b:"build",x:"fire",l:"torch",g:"eat",h:"drink",t:"forward",r:"back",f:"feed",m:"mount",o:"order",v:"camp"},DIGITS={Digit1:"axe",Digit2:"spear",Digit3:"make-torch"};
+const LETTERS={e:"use",b:"build",x:"fire",l:"torch",g:"eat",h:"drink",t:"forward",r:"back",f:"feed",m:"mount",o:"order",p:"drop",v:"camp"},DIGITS={Digit1:"axe",Digit2:"spear",Digit3:"make-torch"};
 const keys=new Set();
 document.addEventListener("keydown",e=>{
   if(!playing()||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -108,7 +112,7 @@ document.addEventListener("mousedown",e=>{if(playing()&&e.button===0&&!dying)doA
 document.addEventListener("mousemove",e=>{if(!locked())return;yaw-=e.movementX*.002*settings.sensitivity;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.002*settings.sensitivity))});
 document.addEventListener("pointerlockchange",()=>{
   keys.clear();$("menu").hidden=locked()||$("colony").open||$("finale").open;$("hud").hidden=!locked();
-  if(locked()){started=true;$("status").textContent="";sound.start()}else{renderMenu(state,true);save();sound.pause()}
+  if(locked()){started=true;$("status").textContent="";sound.start();if(campaignComplete(state)&&!state.finaleSeen)finaleTimer=setTimeout(finale,1500)}else{renderMenu(state,true);save();sound.pause()}
 });
 function enter(){
   const refuse=()=>{$("menu").hidden=false;$("status").textContent="Le navigateur n'a pas capturé la souris. Attends une seconde puis réessaie."};
@@ -119,7 +123,7 @@ $("close-colony").onclick=()=>$("colony").close();$("finale-close").onclick=()=>
 for(const id of ["colony","finale"])$(id).addEventListener("close",()=>{if(!locked()){$("menu").hidden=false;enter()}});
 $("reset").onclick=()=>{
   if(!confirm("Recommencer depuis le crash ? La partie en cours sera remplacée."))return;
-  state=enterEra(newSession());body=spawnBody(state);yaw=body.yaw;pitch=0;cut=true;dying=0;crouch=false;$("fade").classList.remove("on");rebuild();save();renderMenu(state,false);
+  clearTimeout(finaleTimer);state=enterEra(newSession());body=spawnBody(state);yaw=body.yaw;pitch=0;cut=true;dying=0;crouch=false;$("fade").classList.remove("on");rebuild();save();renderMenu(state,false);
 };
 for(const [id,key,read] of [["set-sensitivity","sensitivity",e=>+e.value],["set-volume","volume",e=>+e.value],["set-quality","quality",e=>e.value],["set-motion","motion",e=>e.checked]])
   $(id).onchange=e=>{const q=settings.quality;settings[key]=read(e.target);storage.set(SETTINGS,JSON.stringify(settings));applySettings();if(q!==settings.quality)rebuild()};
@@ -163,7 +167,7 @@ function frame(now){
   const real=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
   const era=eraOf(state);let moved=0;
   if(playing()){
-    if(dying>0){dying-=real;if(dying<=0){const r=recover(state);state=r.state;body=r.body;yaw=body.yaw;pitch=0;cut=true;crouch=false;$("fade").classList.remove("on");save()}}
+    if(dying>0){dying-=real;if(dying<=0){dying=0;const r=recover(state);state=r.state;body=r.body;yaw=body.yaw;pitch=0;cut=true;crouch=false;$("fade").classList.remove("on");save()}}
     else{
       const f=Number(keys.has("KeyW"))-Number(keys.has("KeyS")),r=Number(keys.has("KeyD"))-Number(keys.has("KeyA"));
       const input={x:-Math.sin(yaw)*f+Math.cos(yaw)*r,z:-Math.cos(yaw)*f-Math.sin(yaw)*r,sprint:keys.has("ShiftLeft")||keys.has("ShiftRight"),crouch,jump:keys.has("Space")};

@@ -25,6 +25,8 @@ const NODES={
 };
 const PI2=Math.PI/2;
 function sway(material,clock,amount){
+  // three keys programs on the callback source, which is the same for every amount.
+  material.customProgramCacheKey=()=>"sway"+amount;
   material.onBeforeCompile=sh=>{
     sh.uniforms.uTime=clock;
     sh.vertexShader="uniform float uTime;\n"+sh.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>

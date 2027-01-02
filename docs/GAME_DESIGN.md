@@ -31,7 +31,7 @@ Solitude, émerveillement, responsabilité. Phrases courtes. L'humour vient d'EV
 | Acte | Où | Coût | Effet plus tard | Divergence |
 |---|---|---|---|---|
 | Semer la berge | Permien | 4 fibres | Jurassique : bosquet nourricier près du camp | +10 |
-| Dresser un cairn | Permien | 4 pierres | Glaciaire : la première recrue te suit sans vivres | +15 |
+| Dresser un cairn | Permien | 4 pierres | Glaciaire : une recrue te suit sans vivres | +15 |
 | Laisser un foyer dans la grotte | Jurassique | 4 bois | Glaciaire : une grotte peinte, tiède et sûre, au milieu de la steppe | +15 |
 | Abattre le grand théropode | Jurassique | Un long combat | Glaciaire : deux loups de plus | +25 |
 | Enterrer une réserve de graines | Glaciaire | 4 nourriture | Néolithique : une parcelle déjà cultivée, des vivres, de l'eau | +20 |

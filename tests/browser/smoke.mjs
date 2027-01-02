@@ -47,6 +47,11 @@ const scenarios={
     }
     await g.stand({x:LAYOUTS.neolithic.camp.x-4,z:LAYOUTS.neolithic.camp.z});await g.page.keyboard.press("v");await g.page.waitForSelector("#colony[open]");
     await g.page.click("text=Fonder le camp");await g.page.click("text=Accueillir Nara");assert.equal(await g.get(()=>timewarp.state.colonies.neolithic.residents.length),1);
+    await g.page.click("text=Accueillir Tovan");await g.page.click("#close-colony");await g.page.waitForTimeout(1300);
+    if(!await g.get(()=>!!document.pointerLockElement))await g.enter();
+    await g.page.evaluate(()=>{const s=structuredClone(timewarp.state);s.sites.neolithic=["spring"];s.inventories.neolithic.counts.stone=6;timewarp.set(s)});
+    await g.stand(LAYOUTS.neolithic.sites[1]);await g.page.keyboard.press("e");await g.page.waitForSelector("#finale[open]");
+    assert.equal(await g.text("finale-title"),"Passeur");assert.equal(await g.get(()=>document.querySelectorAll("#finale-traces li").length),2);
     return g;
   },
   async "mort, sauvegarde abîmée, réglages et petit écran"(){
@@ -55,6 +60,13 @@ const scenarios={
     assert.equal(await g.get(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await g.enter();await g.page.evaluate(()=>{const s=structuredClone(timewarp.state);s.survivor.health=.01;s.survivor.thirst=0;timewarp.set(s)});
     await until(g,()=>timewarp.state.deaths===1&&timewarp.state.survivor.health>=59);
+    const walks=async()=>{const from=await g.get(()=>({x:timewarp.body.x,z:timewarp.body.z}));await g.page.keyboard.down("w");await until(g,p=>Math.hypot(timewarp.body.x-p.x,timewarp.body.z-p.z)>1.5,from);await g.page.keyboard.up("w")};
+    await walks();
+    // Leaving during the death fade must neither hide the menu nor lock the save.
+    await g.page.evaluate(()=>{const s=structuredClone(timewarp.state);s.survivor.health=.01;s.survivor.thirst=0;timewarp.set(s)});
+    await until(g,()=>timewarp.state.survivor.health===0);await g.page.evaluate(()=>document.exitPointerLock());await g.page.waitForSelector("#menu:not([hidden])");
+    assert.equal(await g.get(()=>!!document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest("#menu")&&+getComputedStyle(document.querySelector("#fade")).zIndex<+getComputedStyle(document.querySelector("#menu")).zIndex),true);
+    await g.page.reload();assert.equal(await g.get(()=>timewarp.state.deaths),2);await g.page.waitForTimeout(1300);await g.enter();await walks();
     return g;
   }
 };

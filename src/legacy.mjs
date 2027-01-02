@@ -4,7 +4,7 @@ export const ECHOES=Object.freeze({
   "seeded-marsh":{era:"permian",felt:"jurassic",divergence:10,title:"La berge semée",
     effect:"Un bosquet nourricier pousse près du camp jurassique."},
   cairn:{era:"permian",felt:"ice-age",divergence:15,title:"Le cairn",
-    effect:"Le clan reconnaît tes pierres : la première recrue te suit sans vivres."},
+    effect:"Le clan reconnaît tes pierres : une recrue te suit sans vivres."},
   "cave-fire":{era:"jurassic",felt:"ice-age",divergence:15,title:"Le foyer de la grotte",
     effect:"Une grotte peinte, tiède et sûre, t'abrite au milieu de la steppe."},
   "apex-slain":{era:"jurassic",felt:"ice-age",divergence:25,title:"Le trône vide",

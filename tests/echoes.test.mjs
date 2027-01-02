@@ -10,6 +10,7 @@ import {createPredator,advancePredator,hurtPredator} from "../src/threats.mjs";
 import {warmthRate,ambient} from "../src/climate.mjs";
 import {leaveTrace,jumpWound} from "../src/legacy.mjs";
 import {unlock} from "../src/temporal.mjs";
+import {foundColony,recruitResident,useDeed} from "../src/progression.mjs";
 import {companion} from "../src/taming.mjs";
 const ERAS=Object.keys(LAYOUTS);
 const at=(s,p)=>({...spawnBody(s),x:p.x,z:p.z,y:heightAt(p.x,p.z,s.temporal.active)+1.7});
@@ -111,4 +112,23 @@ test("damaged saves are refused, never half-loaded",()=>{
   for(const edit of [s=>{s.version=9},s=>{s.inventories.permian.counts.wood=-1},s=>{s.inventories.permian.counts.__x=1},s=>{s.temporal.active="lune"},s=>{s.survivor=null},s=>{s.inventories.permian.tools=[{}]}]){
     const s=structuredClone(good);edit(s);assert.throws(()=>restore(JSON.stringify(s)),/invalide/)}
   for(const raw of ["","{","null","[]"])assert.throws(()=>restore(raw),/invalide/);
+});
+test("a bag full of stone can be emptied",()=>{
+  let s=gather(inEra("permian"),"stone",15);const body=spawnBody(s);assert.throws(()=>gather(s,"wood",1));
+  s=act(s,body,"drop").state;assert.equal(bag(s).counts.stone,10);gather(s,"wood",4);
+  assert.throws(()=>act(inEra("permian"),body,"drop"),/vide/);
+});
+test("crouching lets you approach a herbivore",()=>{
+  const s=inEra("permian"),a=s.ecosystems.permian.animals[0],body=at(s,{x:a.x+3,z:a.z});
+  const near=crouch=>{let t=s;for(let i=0;i<5;i++)t=advance(t,body,{...still,crouch},.05).state;return t.ecosystems.permian.animals[0].mode};
+  assert.equal(near(true),"wander");assert.equal(near(false),"flee");
+});
+test("traces left late still pay off, once",()=>{
+  const colony=s=>foundColony(shelter(gather(s,"wood",4),"first-shelter"));
+  let s=colony(inEra("neolithic"));
+  s=enterEra(travel({...s,temporal:unlock(s.temporal,"ice-age")},"ice-age"));
+  s=useDeed(gather(s,"food",4),"seed-cache");assert.equal(s.colonies.neolithic.plots,1);assert.equal(s.colonies.neolithic.stocks.food,6);
+  let i=colony(inEra("ice-age"));i={...i,sites:{"ice-age":["hearth"]}};i=recruitResident(gather(i,"food",2),"scout");
+  i=recruitResident({...i,echoes:["cairn"]},"keeper");assert.equal(i.colonies["ice-age"].residents.length,2);
+  assert.throws(()=>recruitResident(i,"builder"));
 });

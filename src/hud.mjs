@@ -6,7 +6,7 @@ export const $=id=>document.getElementById(id);
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
 const VITALS={health:"Santé",hunger:"Faim",thirst:"Soif",warmth:"Chaleur",stamina:"Souffle",oxygen:"Air"};
 const KEYS=[["ZQSD ou WASD","Se déplacer"],["Maj, Espace","Courir, sauter"],["C","S'accroupir ou se relever"],["Clic gauche","Frapper à la lance"],["E","Agir, récolter"],["1, 2, 3","Fabriquer hache, lance, torche"],["L","Allumer la torche"],["X","Faire un feu (3 bois)"],
-  ["B, V","Bâtir l'abri, gérer le camp"],["G, H","Manger, boire"],["F, M, O","Nourrir, monter, ordonner"],["T, R","Époque suivante, précédente"],["Échap","Pause"]];
+  ["B, V","Bâtir l'abri, gérer le camp"],["G, H","Manger, boire"],["F, M, O","Nourrir, monter, ordonner"],["P","Poser une charge"],["T, R","Époque suivante, précédente"],["Échap","Pause"]];
 const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent?.append(e);return e};
 const bars={};
 for(const [id,name] of Object.entries(VITALS)){const dt=el("dt",name,$("vitals")),dd=el("dd","",$("vitals"));bars[id]={dt,dd,i:el("i","",dd)}}

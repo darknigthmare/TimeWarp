@@ -10,6 +10,7 @@
 | B, V | Abri, gestion du camp |
 | G, H | Manger, boire |
 | F, M, O | Nourrir, monter, donner un ordre |
+| P | Poser cinq unités de la charge la plus lourde |
 | T, R | Époque suivante, précédente |
 
 ## Limites connues

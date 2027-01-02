@@ -3,12 +3,14 @@ import { add,spend } from "./crafting.mjs";
 import { layoutOf } from "./layouts.mjs";
 import { ECHOES,hasEcho,leaveTrace } from "./legacy.mjs";
 import { consume } from "./survival.mjs";
-import { createColony,recruit,assign,changeStock,addPlot,barter,advanceColony,HUMAN_ERAS } from "./civilization.mjs";
+import { createColony,recruit,assign,changeStock,addPlot,barter,advanceColony,HUMAN_ERAS,STOCK_LIMIT } from "./civilization.mjs";
 export const CAMPAIGN_ERAS=Object.freeze(["permian","jurassic","ice-age","neolithic"]);
 export const ATLAS_IDS=Object.freeze({permian:"era-01",jurassic:"era-03","ice-age":"era-05",neolithic:"era-06"});
 export const ERA_NAMES=Object.freeze({permian:"Permien",jurassic:"Jurassique","ice-age":"Ère glaciaire",neolithic:"Néolithique"});
 const current=s=>s.temporal.active;
 const hasShelter=s=>s.temporal.worlds[current(s)]?.buildings?.length>0;
+const SEED_PLOTS=1,SEED_FOOD=6,SEED_WATER=4;
+const stockSeeds=c=>({...c,plots:Math.min(4,c.plots+SEED_PLOTS),stocks:{...c.stocks,food:Math.min(STOCK_LIMIT,c.stocks.food+SEED_FOOD),water:Math.min(STOCK_LIMIT,c.stocks.water+SEED_WATER)}});
 const colony=s=>{const c=s.colonies?.[current(s)];if(!c)throw Error("Fondez un camp humain (V)");return c};
 const done=(s,era=current(s))=>s.sites?.[era]??[];
 export const nextSite=(s,era=current(s))=>layoutOf(era).sites.find(x=>!done(s,era).includes(x.id))??null;
@@ -31,7 +33,9 @@ export function useDeed(s,id) {
   const era=current(s),deed=layoutOf(era).deeds.find(x=>x.id===id);
   if(!deed)throw Error("Lieu inconnu");
   if(hasEcho(s,id))throw Error("Trace déjà laissée");
-  return leaveTrace(pay(s,deed.cost),id);
+  const n=leaveTrace(pay(s,deed.cost),id),village=n.colonies?.neolithic;
+  // A village founded before the seeds were buried receives them now.
+  return id==="seed-cache"&&village?saveColony(n,stockSeeds(village)):n;
 }
 export const deedPromise=id=>`Se ressentira plus tard : ${ERA_NAMES[ECHOES[id].felt]}`;
 const saveColony=(s,c)=>({...s,colonies:{...s.colonies,[c.era]:c}});
@@ -45,15 +49,15 @@ export function foundColony(s) {
   if(!HUMAN_ERAS.includes(era)||!hasShelter(s))throw Error("Un abri en époque humaine est requis");
   if(s.colonies?.[era])throw Error("Colonie déjà fondée");
   let c=createColony(era);
-  if(era==="neolithic"&&hasEcho(s,"seed-cache"))c={...c,plots:1,stocks:{...c.stocks,food:6,water:4}};
+  if(era==="neolithic"&&hasEcho(s,"seed-cache"))c=stockSeeds(c);
   return saveColony(s,c);
 }
-export const recruitCost=s=>current(s)==="ice-age"&&hasEcho(s,"cairn")&&!s.colonies?.["ice-age"]?.residents.length?0:2;
+export const recruitCost=s=>current(s)==="ice-age"&&hasEcho(s,"cairn")&&!s.cairnHonoured?0:2;
 export function recruitResident(s,id) {
   const c=recruit(colony(s),id);
   if(current(s)==="ice-age"&&!done(s).includes("hearth"))throw Error("Rencontre d'abord le clan à son foyer");
   const cost=recruitCost(s);
-  return saveColony(cost?take(s,"food",cost):s,c);
+  return saveColony(cost?take(s,"food",cost):{...s,cairnHonoured:true},c);
 }
 export function setRole(s,id,role) {return saveColony(s,assign(colony(s),id,role))}
 export function deposit(s,id,count=1) {return saveColony(take(s,id,count),changeStock(colony(s),id,count))}
